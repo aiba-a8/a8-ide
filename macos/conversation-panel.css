@@ -1,0 +1,75 @@
+#conversationPanel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  color: var(--text, #e5e7eb);
+  background: var(--canvas, #1b1c20);
+  font: 13px/1.55 -apple-system, BlinkMacSystemFont, sans-serif;
+}
+#conversationPanel [hidden], #conversationPanel[hidden] { display: none; }
+#conversationPanel button, #conversationPanel select {
+  padding: 4px 8px;
+  border: 1px solid var(--line, #454854);
+  border-radius: 6px;
+  color: inherit;
+  background: transparent;
+}
+#conversationPanel button:hover:not(:disabled) { background: var(--hover, #353947); }
+#conversationPanel button:disabled { opacity: .45; }
+#conversationPanel textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  resize: vertical;
+  color: inherit;
+  background: var(--canvas, #191c23);
+  border: 1px solid var(--line, #454854);
+  border-radius: 6px;
+}
+.conversation-messages { flex: 1; min-height: 0; overflow: auto; padding: 2px 12px; }
+.conversation-message { margin: 10px 0; padding: 7px 9px; border-radius: 6px; }
+.conversation-message[data-role="user"] { background: var(--panel, #282a30); }
+.conversation-message details, details.conversation-message { color: var(--muted, #aab1bc); }
+.conversation-message div { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.conversation-message small { display: block; margin-top: 6px; }
+.conversation-permission { padding: 6px 12px; border-top: 1px solid var(--line, #424651); }
+.conversation-permission p { margin: 0 0 6px; }
+.conversation-permission button { margin-right: 6px; }
+.conversation-composer { padding: 8px 12px 10px; border-top: 1px solid var(--line, #424651); }
+.conversation-toolbar, .conversation-history-heading { display: flex; align-items: center; gap: 7px; }
+.conversation-toolbar { margin-top: 4px; }
+.conversation-attach { position: relative; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 5px; cursor: pointer; }
+.conversation-attach:hover, .conversation-attach:focus-within { background: var(--hover, #353947); }
+.conversation-attach input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.conversation-attach svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; }
+#conversationAttachmentNames { color: var(--muted, #aab1bc); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#conversationStatus { margin: 0 0 5px; color: var(--muted, #aab1bc); font-size: 12px; }
+#conversationStatus:empty { display: none; }
+#conversationInstall { margin-bottom: 6px; }
+#conversationPanel #conversationSend { background: #3b6394; border-color: #5276a5; color: white; }
+#conversationPanel #conversationSend:hover:not(:disabled) { background: #4a74a7; }
+.conversation-history {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(296px, 100%);
+  display: flex;
+  flex-direction: column;
+  z-index: 2;
+  gap: 8px;
+  padding: 12px;
+  overflow: auto;
+  border-left: 1px solid var(--line, #424651);
+  box-shadow: -12px 0 24px #0004;
+  background: var(--panel, #23252c);
+}
+.conversation-history-heading { justify-content: space-between; }
+#conversationList { flex: 1; min-height: 50px; overflow: auto; }
+#conversationList button { display: block; text-align: left; width: 100%; margin: 3px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#conversationList button[aria-current="true"] { background: var(--hover, #353947); }
+#conversationImportList { max-width: 100%; }
+.conversation-history details > :not(summary) { margin-top: 7px; }
+.conversation-history summary { cursor: pointer; }
+.conversation-history label { display: block; }
+.conversation-history-actions button { margin: 2px; }

@@ -1,0 +1,83 @@
+{
+  "name": "a8-ide-windows",
+  "productName": "A8 IDE",
+  "desktopName": "a8-ide.desktop",
+  "version": "0.1.0",
+  "description": "A8 IDE desktop workbench",
+  "homepage": "https://www.aiba.chat/",
+  "author": "A8",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "prepackage": "node -e \"require.resolve('@lydell/node-pty-win32-x64')\"",
+    "package": "electron-builder --win nsis --x64 --publish never",
+    "prepackage:ubuntu": "node -e \"require.resolve('@lydell/node-pty-linux-x64')\"",
+    "package:ubuntu": "electron-builder --linux deb --x64 --publish never",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@lydell/node-pty": "1.2.0-beta.12",
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.8.1"
+  },
+  "build": {
+    "appId": "chat.aiba.a8ide",
+    "productName": "A8 IDE",
+    "npmRebuild": false,
+    "files": [
+      "*.cjs",
+      "!*.test.cjs"
+    ],
+    "asarUnpack": [
+      "node_modules/@lydell/node-pty-win32-x64/**/*",
+      "node_modules/@lydell/node-pty-linux-x64/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "../macos",
+        "to": "workbench",
+        "filter": [
+          "index.html",
+          "*.js",
+          "*.css",
+          "A8-Icon.png",
+          "vendor/**/*"
+        ]
+      }
+    ],
+    "protocols": [
+      {
+        "name": "A8 IDE 登录",
+        "schemes": [
+          "chat.aiba.a8ide"
+        ]
+      }
+    ],
+    "win": {
+      "icon": "../macos/A8-Icon.png",
+      "artifactName": "A8-IDE-Windows-${version}-${arch}-Setup.${ext}"
+    },
+    "linux": {
+      "executableName": "a8-ide",
+      "icon": "../macos/A8-Icon.png",
+      "category": "Development",
+      "maintainer": "A8 <support@aiba.chat>",
+      "desktop": { "entry": { "StartupWMClass": "a8-ide" } },
+      "publish": null,
+      "artifactName": "A8-IDE-Ubuntu-${version}-amd64.${ext}"
+    },
+    "deb": {
+      "packageName": "a8-ide",
+      "fpm": ["--depends=libasound2t64", "--depends=libgbm1"]
+    },
+    "publish": null,
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false
+    }
+  }
+}

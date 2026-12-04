@@ -1,0 +1,1899 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A8 IDE</title>
+<link rel="stylesheet" href="vendor/xterm.css"><style>
+*{box-sizing:border-box}body{margin:0;background:#10151d;color:#e3eaf4;font:13px -apple-system,BlinkMacSystemFont,sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #83aaff}.app{height:100vh;display:flex;flex-direction:column}.top{height:48px;background:#192231;border-bottom:1px solid #344154;display:flex;align-items:center;gap:13px;padding:0 14px}.logo{font-weight:700;font-size:15px;white-space:nowrap;display:flex;align-items:center;gap:7px}.logo img{width:24px;height:24px;border-radius:6px}.logo b{color:#80aaff}.top select,.top input{background:#253348;border:1px solid #40536d;color:#edf3ff;border-radius:7px;padding:6px 9px}.top select{max-width:230px}.top input{width:min(360px,30vw)}.grow{flex:1}.top button,.smallbtn{border:0;background:transparent;color:#b9cae1;border-radius:6px;padding:6px 8px}.top button:hover,.smallbtn:hover{background:#30415a}.body{display:grid;grid-template-columns:74px var(--side,220px) 6px minmax(250px,1fr) 6px var(--chat,360px);flex:1;min-height:0}.rail{background:#161f2c;border-right:1px solid #344154;padding:9px 6px;display:flex;flex-direction:column;gap:8px}.rail button{border:0;background:transparent;color:#afc1d9;width:62px;height:57px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px}.rail button:first-child{background:#314765;color:#e9f2ff}.rail strong{font-size:19px}.rail span{font-size:11px}.sidebar{min-width:0;border-right:1px solid #344154;display:flex;flex-direction:column}.head{height:39px;border-bottom:1px solid #344154;padding:0 10px;display:flex;align-items:center;justify-content:space-between;font-weight:600}.files{overflow:auto;padding:5px}.files button{width:100%;border:0;background:transparent;color:#c8d6e7;text-align:left;padding:6px 8px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.files button:hover,.files button.active{background:#2b3b53}.split{background:#263549;cursor:col-resize;touch-action:none}.split:hover{background:#6c95ee}.center{min-width:0;display:flex;flex-direction:column;background:#111821}.tab{height:39px;background:#1b2736;border-bottom:1px solid #344154;padding:10px 13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.editor-info{height:30px;padding:7px 13px;color:#92a7c2;font-size:11px;border-bottom:1px solid #27384d}.editor{flex:1;min-height:0;width:100%;background:#101720;color:#e3ebf8;border:0;resize:none;padding:15px;font:12px/1.7 SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;tab-size:2}.terminal{height:var(--term,220px);min-height:120px;display:flex;flex-direction:column;border-top:1px solid #445b7a;background:#0b1118}.term-grip{height:6px;background:#30435d;cursor:row-resize;touch-action:none}.term-head{height:34px;padding:7px 11px;background:#1a2737;display:flex;justify-content:space-between}.term-head button{border:0;background:transparent;color:#b8c9df}.output{flex:1;overflow:auto;padding:9px 12px;white-space:pre-wrap;color:#cce0f4;font:12px/1.5 SFMono-Regular,Menlo,Consolas,monospace}.term-input{border:0;border-top:1px solid #2e4159;background:#0b1118;color:#ecf3ff;padding:8px 11px;font:12px SFMono-Regular,Menlo,Consolas,monospace}.chat{min-width:0;border-left:1px solid #344154;display:flex;flex-direction:column;background:#151e2a}.chat-log{flex:1;overflow:auto;background:#0c121a;padding:13px;white-space:pre-wrap;font:12px/1.6 SFMono-Regular,Menlo,Consolas,monospace;color:#d0ddec}.status{height:24px;background:#1a2a3d;color:#a7bad3;padding:5px 10px;font-size:11px}.empty{color:#7f91a9;padding:15px}.toast{position:fixed;bottom:38px;left:50%;transform:translateX(-50%);background:#345582;color:white;padding:9px 13px;border-radius:7px;display:none}.toast.show{display:block}
+
+:root{color-scheme:dark}body,.app{background:#242529;color:#e5e7eb}.top{height:58px;flex:none;background:#242529;border:0;padding:0 16px 0 92px;gap:11px}.logo{font-size:14px;font-weight:600}.logo img{width:25px;height:25px;border-radius:6px}.top select{background:transparent;border:0;font-size:13px;font-weight:600;color:#eceef3;max-width:220px}.top input{background:transparent;border:0;border-left:1px solid #3a3b40;border-radius:0;padding-left:18px;width:min(390px,31vw);font-size:13px}.top input:focus{background:#2b2d32;border:1px solid #4a5260;border-radius:7px;padding-left:12px;outline:0}.top button{font-size:12px;color:#b6bac5}.body{background:#242529;padding:6px;grid-template-columns:68px var(--side,220px) 6px minmax(250px,1fr) 6px var(--chat,360px)}.rail{background:transparent;border:0;padding:2px 5px;gap:5px}.rail button{width:56px;height:54px;color:#999da8;border-radius:9px}.rail button:first-child{background:#36383e;color:#f1f3f7}.rail button:hover{background:#303238}.rail strong{font-size:20px}.rail span{font-size:11px}.sidebar,.center,.chat{background:#1b1c20;border:0;border-radius:10px;overflow:hidden}.head{height:42px;background:#1e1f23;border-color:#2b2d32;padding:0 13px;font-weight:600}.sidebar .head{color:#d6d8df}.files{padding:7px 5px}.files button{border-radius:6px;color:#b8bbc5;padding:7px 9px}.files button:hover{background:#2c2e33}.files button.active{background:#303238;color:#f0f1f5}.smallbtn{color:#9ea3af}.split{background:transparent}.split:hover{background:#5b687d;border-radius:4px}.center{background:#1a1b1f}.tab{height:42px;background:#1e1f23;border-color:#2b2d32;padding:12px 15px;font-weight:500}.editor-info{height:29px;background:#1a1b1f;border-color:#282a2f;color:#8c909b;padding:7px 15px}.editor{background:#1a1b1f;color:#d5d9e1;padding:15px 18px;font-size:13px}.terminal{background:#191a1d;border-color:#303238}.term-grip{background:#303238}.term-grip:hover{background:#7387ad}.term-head{height:38px;background:#1e1f23;color:#c8cbd3;padding:10px 15px}.output{color:#c4c7ce;padding:12px 16px}.term-input{background:#191a1d;border-color:#2a2b30;color:#e0e3e9;padding:10px 16px}.chat{background:#1b1c20}.chat-log{background:#1b1c20;color:#d2d5dd;padding:16px}.status{height:24px;background:#242529;color:#9296a1;border:0;padding:4px 12px}.empty{color:#777b84}.body{grid-template-columns:54px var(--side,220px) 6px minmax(250px,1fr) 6px var(--chat,360px)}.rail{padding:6px 4px;gap:5px;border-right:1px solid #2d2f34}.rail button{width:44px;height:44px;border-radius:8px;color:#8f939d}.rail button:first-child,.rail button.active{background:#34363d;color:#e5e7ed}.rail button:hover{background:#303238;color:#e6e8ec}.rail svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.rail button svg{pointer-events:none}.files{padding:6px 4px}.files .tree-row{display:flex;align-items:center;gap:7px;min-height:30px;padding-top:4px;padding-bottom:4px;color:#b9bcc5;font-size:12px}.files .folder-row{color:#c4c7cf}.files .folder-row:hover,.files .file-row:hover{background:#2b2d32}.tree-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chevron{display:inline-block;width:9px;flex:none;font-size:16px;line-height:1;color:#8f939d;text-align:center}.files .search-match{padding-left:8px}.files .tree-row.active{background:#31343a;color:#f0f1f5}.rail button:first-child:not(.active){background:transparent;color:#8f939d}
+.tab{display:flex;align-items:center;justify-content:space-between;padding:0 14px}.editor-tabs{display:flex;gap:3px}.editor-tabs button{border:0;background:transparent;color:#9297a2;padding:6px 10px;border-radius:6px;font-size:11px}.editor-tabs button:hover{background:#303238}.editor-tabs button.active{background:#34373f;color:#edf0f6}.editor-frame{position:relative;flex:1;min-height:0;overflow:hidden}.editor-frame .editor,.syntax-layer{position:absolute;inset:0;width:100%;height:100%;margin:0;border:0;padding:15px 18px;font:13px/1.7 SFMono-Regular,Menlo,Consolas,monospace;tab-size:2;white-space:pre;overflow:auto}.syntax-layer{z-index:1;pointer-events:none;color:#d5d9e1;background:#1a1b1f;overflow:hidden}.editor-frame .editor{z-index:2;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:#dce6fb;resize:none;outline:none}.editor-frame .editor::selection{background:#5470a45c}.syntax-layer .tok-keyword{color:#c79bf1}.syntax-layer .tok-string{color:#a8c994}.syntax-layer .tok-comment{color:#748194}.syntax-layer .tok-number{color:#e5b57f}.syntax-layer .tok-tag{color:#86b8e8}.syntax-layer .tok-builtin{color:#d4bc80}.syntax-layer .tok-type{color:#78c5cb}.syntax-layer .tok-color{color:#e8ba8b}.preview{flex:1;min-height:0;overflow:auto;background:#1a1b1f;color:#dce0e8;padding:24px 32px}.preview.markdown{font-size:14px;line-height:1.7}.preview.markdown h1,.preview.markdown h2,.preview.markdown h3{color:#f1f2f5;border-bottom:1px solid #31343b;padding-bottom:7px}.preview.markdown p{margin:12px 0}.preview.markdown code,.preview.markdown pre,.preview.json pre{background:#262a31;border-radius:5px;padding:2px 5px;font-family:SFMono-Regular,Menlo,Consolas,monospace}.preview.markdown pre,.preview.json pre{padding:15px;overflow:auto}.preview.markdown blockquote{border-left:3px solid #7290c8;margin:12px 0;padding:1px 15px;color:#aeb9cb}.preview.preview-image{display:flex;align-items:center;justify-content:center;background:repeating-conic-gradient(#26282d 0% 25%,#202227 0% 50%) 50%/22px 22px}.preview-image img{max-width:100%;max-height:100%;object-fit:contain}.preview.html{padding:0}.preview.html iframe{display:block;width:100%;height:100%;border:0;background:#fff}.is-hidden{display:none!important}
+.open-tabs{display:flex;align-items:center;gap:4px;min-width:0;flex:1;overflow:auto;scrollbar-width:none}.open-tab{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:#a5aab5;padding:7px 9px;border-radius:7px;white-space:nowrap;font-size:12px}.open-tab.active{background:#34363c;color:#f2f3f6}.open-tab:hover{background:#2e3035}.open-tab .close-tab{font-size:14px;line-height:1;color:#9297a2;padding:0 3px}.open-tab .close-tab:hover{color:#fff}.nav-back{border:0;background:transparent;color:#9da2ad;border-radius:6px;font-size:18px;padding:4px 8px}.nav-back:hover{background:#303238;color:#fff}.nav-back:disabled{opacity:.35;cursor:default}.find-bar{display:flex;align-items:center;gap:6px;padding:6px 12px;background:#24262c;border-bottom:1px solid #34363d}.find-bar input{background:#1b1d22;color:#e5e7eb;border:1px solid #41444e;border-radius:6px;padding:5px 8px;min-width:0}.find-bar #findText{width:180px}.find-bar #replaceText{width:140px}.find-bar button{border:0;background:transparent;color:#b6bac4;border-radius:5px;padding:5px 7px}.find-bar button:hover{background:#383b42}.find-bar #findCount{font-size:11px;color:#8f95a1;min-width:44px}.editor-frame.definition-hover .editor{cursor:pointer}
+.project-search{display:flex;flex-direction:column;min-height:0;flex:1;padding:8px}.project-search input{background:#26282e;color:#ecedf1;border:1px solid #484b54;border-radius:7px;padding:8px 10px;width:100%}.project-search-results{overflow:auto;padding-top:9px}.project-search-results button{display:block;width:100%;border:0;background:transparent;text-align:left;color:#c5c8d0;border-radius:6px;padding:8px 9px}.project-search-results button:hover{background:#303238}.project-search-results strong{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.project-search-results small{display:block;color:#8d96a5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+.center{position:relative}.terminal{height:var(--term,220px);min-height:120px}.terminal.maximized{position:absolute;inset:0;height:auto;min-height:0;z-index:8;border:0;border-radius:10px}.term-head{height:38px;align-items:center;padding:0 8px 0 12px;gap:8px}.terminal-tabs{display:flex;align-items:center;gap:3px;flex:1;min-width:0;overflow:auto;scrollbar-width:none}.terminal-tab{display:flex;align-items:center;gap:7px;border:0;background:transparent;color:#9fa4af;padding:5px 7px;border-radius:5px;font-size:12px;white-space:nowrap}.terminal-tab.active{color:#ebedf2;background:#303238}.terminal-tab:hover,.terminal-actions button:hover{background:#34363d;color:#fff}.term-icon{font-family:Menlo,monospace;color:#a7b5c9;font-size:13px}.terminal-tab-close{font-size:15px;color:#858a95;margin-left:3px}.terminal-tab-close:hover{color:#fff}.terminal-actions{display:flex;align-items:center;gap:2px;flex:none}.terminal-actions button{border:0;background:transparent;color:#9ba0aa;font-size:17px;padding:4px 7px;border-radius:5px;line-height:1}.terminal-views{display:flex;flex:1;min-height:0;padding:6px 8px 7px;background:#1a1b1f;overflow:hidden}.terminal-view{width:100%;height:100%;min-width:0;overflow:hidden}.terminal-view.split{width:50%;border-right:1px solid #383a40}.terminal-view.split:last-child{border-right:0}.terminal-view .xterm{height:100%;padding:3px 6px}.terminal-view .xterm-viewport{background:transparent!important}.terminal-view .xterm-screen{overflow:hidden}
+.terminal-actions{position:relative}.terminal-actions svg{display:block;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.terminal-profile-menu{position:absolute;right:150px;bottom:33px;background:#292b31;border:1px solid #44474f;box-shadow:0 7px 22px #0008;border-radius:7px;padding:4px;z-index:20;display:flex;flex-direction:column;min-width:95px}.terminal-profile-menu button{text-align:left;font-size:12px!important;padding:7px 11px!important}.body.chat-hidden{grid-template-columns:54px var(--side,220px) 6px minmax(250px,1fr) 0 0}.body.chat-hidden .chat,.body.chat-hidden [data-resize="chat"]{display:none}.empty-editor-actions{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:#1a1b1f}.empty-action{display:flex;align-items:center;justify-content:space-between;gap:24px;width:225px;padding:8px 9px;border:0;border-radius:7px;background:transparent;color:#a8abb5;text-align:left;font-size:13px}.empty-action:hover{background:#272930;color:#e5e7ec}.shortcut{display:flex;gap:4px;flex:none}.shortcut kbd{min-width:19px;height:20px;padding:2px 5px;border:1px solid #42444b;border-radius:5px;background:#292b31;color:#c6c9d0;text-align:center;font:11px/14px -apple-system,BlinkMacSystemFont,sans-serif}.center.no-file .tab,.center.no-file .editor-info{display:none}.inline-ai{position:absolute;z-index:6;top:50%;left:50%;transform:translate(-50%,-50%);width:min(540px,calc(100% - 36px));padding:12px;border:1px solid #4a4d56;border-radius:11px;background:#25272d;box-shadow:0 16px 42px #0009}.inline-ai-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;color:#d7d9df}.inline-ai-head button,.inline-ai-actions button{border:0;border-radius:5px;background:transparent;color:#b5bac5;padding:4px 8px}.inline-ai-head button:hover,.inline-ai-actions button:hover{background:#393c44}.inline-ai textarea{width:100%;min-height:92px;resize:vertical;padding:10px;border:1px solid #4b4f59;border-radius:7px;background:#1b1d22;color:#e9ebf0;outline:0}.inline-ai textarea:focus{border-color:#7c95c9}.inline-ai-actions{display:flex;align-items:center;justify-content:space-between;margin-top:8px;color:#969ca8;font-size:11px}.inline-ai-actions .inline-ai-send{background:#7c9ee7;color:#172236;font-size:17px;width:31px;height:28px;padding:0}.inline-ai-actions .inline-ai-send:hover{background:#a1b9ed}.project-switcher{position:relative;flex:none;max-width:240px}.top .project-trigger{display:flex;align-items:center;justify-content:space-between;gap:9px;max-width:240px;min-width:135px;padding:7px 9px;border:1px solid transparent;border-radius:7px;background:transparent;color:#eceef3;font-size:13px;font-weight:600;text-align:left}.top .project-trigger:hover,.top .project-trigger[aria-expanded="true"]{background:#303238;border-color:#42454e}.project-trigger .project-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.project-trigger svg{width:13px;height:13px;flex:none;fill:none;stroke:#aeb3bd;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.project-menu{position:absolute;z-index:30;top:calc(100% + 7px);left:0;width:min(320px,calc(100vw - 110px));max-height:min(380px,60vh);overflow:auto;padding:6px;border:1px solid #484b54;border-radius:10px;background:#292b31;box-shadow:0 13px 32px #0009}.project-menu-title{padding:6px 9px 7px;color:#9298a3;font-size:11px}.top .project-option,.top .project-add{display:block;width:100%;padding:8px 10px;border:0;border-radius:6px;background:transparent;color:#d9dce4;text-align:left}.top .project-option:hover,.top .project-option:focus-visible,.top .project-add:hover,.top .project-add:focus-visible{background:#3a3d45;outline:0}.top .project-option[aria-checked="true"]{background:#343f53;color:#eaf1ff}.project-option-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600}.project-option-path{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px;color:#949aa7;font-size:10px;font-weight:400}.project-menu-empty{padding:12px 9px;color:#949aa7;font-size:12px}.project-menu-divider{height:1px;margin:5px 3px;background:#42454d}.top .project-add{color:#c5d2eb;font-size:12px}.plugin-page{position:absolute;inset:0;z-index:9;display:flex;flex-direction:column;background:#1a1b1f;border-radius:10px;overflow:hidden}.plugin-page-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 22px 14px;border-bottom:1px solid #2b2d32;background:#1e1f23}.plugin-page-title{display:flex;flex-direction:column;gap:4px}.plugin-page-title strong{font-size:15px;color:#eef0f5}.plugin-page-title span{font-size:12px;color:#8b8f9a}.plugin-page-head>button{border:0;background:transparent;color:#9ba0aa;font-size:19px;padding:4px 8px;border-radius:6px;line-height:1}.plugin-page-head>button:hover{background:#34363d;color:#fff}.plugin-page-list{flex:1;overflow:auto;padding:18px 22px 6px;display:flex;flex-direction:column;gap:12px}.plugin-card{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid #2e3036;border-radius:12px;background:#202126}.plugin-card-badge{width:42px;height:42px;flex:none;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;color:#fff}.plugin-card-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.plugin-card-name{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#eceef3}.plugin-tag{font-size:10px;font-weight:500;padding:2px 7px;border-radius:20px;background:#31415c;color:#9cc0ff}.plugin-tag.installed{background:#274435;color:#7fd9a3}.plugin-card-desc{font-size:12px;color:#9ba0ab}.plugin-card-state{font-size:11px;color:#757a85;font-family:Menlo,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.plugin-install{flex:none;border:1px solid #4f6a9d;border-radius:8px;background:#3d587d;color:#eaf1ff;padding:7px 18px;font-size:12px;font-weight:600}.plugin-install:hover{background:#4a6a96}.plugin-install:disabled{opacity:.55;cursor:default}.plugin-installed{flex:none;border:1px solid #2f4438;border-radius:8px;background:transparent;color:#7fd9a3;padding:7px 18px;font-size:12px}.plugin-installed:disabled{cursor:default}.plugin-page-foot{padding:6px 22px 18px}.plugin-custom-add{border:1px dashed #3f424b;border-radius:10px;background:transparent;color:#9aa7bd;padding:11px;width:100%;font-size:12px}.plugin-custom-add:hover{background:#26282e;color:#c8d2e4}.chat-log{position:relative;min-height:0;padding:0;white-space:normal;overflow:hidden;background:#1b1c20}.chat-message{padding:16px;color:#969daa;font-size:12px}.cli-screen{position:absolute;inset:9px 12px 12px 10px}
+.cli-screen .xterm{height:100%;padding-right:4px}
+:is(.cli-screen,.terminal-view) .xterm-viewport::-webkit-scrollbar{width:8px}
+:is(.cli-screen,.terminal-view) .xterm-viewport::-webkit-scrollbar-track,
+:is(.cli-screen,.terminal-view) .xterm-viewport::-webkit-scrollbar-corner{background:transparent}
+:is(.cli-screen,.terminal-view) .xterm-viewport::-webkit-scrollbar-thumb{background:#4b505a;background-clip:padding-box;border:2px solid transparent;border-radius:8px}
+:is(.cli-screen,.terminal-view) .xterm-viewport::-webkit-scrollbar-thumb:hover{background-color:#646b78}
+.body.explorer-auto-hidden{grid-template-columns:54px 0 0 minmax(220px,1fr) 6px min(var(--chat,360px),calc(100% - 280px))}.body.explorer-auto-hidden .sidebar,.body.explorer-auto-hidden [data-resize="side"]{visibility:hidden;pointer-events:none}.body.chat-hidden.explorer-auto-hidden{grid-template-columns:54px var(--side,220px) 6px minmax(250px,1fr) 0 0}
+
+.project-hint{position:fixed;z-index:100;white-space:nowrap;padding:5px 8px;border:1px solid #454a54;border-radius:6px;background:#30333a;color:#d1d8e3;font-size:11px;font-weight:400;line-height:1.25;opacity:0;pointer-events:none;box-shadow:0 4px 12px #0003}
+.project-hint.show{opacity:1;transition:opacity .18s ease}
+.sidebar .head{gap:4px;padding-inline:8px}
+#sidebarTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sidebar-actions,.explorer-actions{display:flex;align-items:center;gap:1px;flex:none}
+.sidebar-actions .smallbtn{display:grid;place-items:center;width:21px;height:24px;padding:0}
+.explorer-actions .smallbtn:disabled{opacity:.45}
+.sidebar-actions svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.top .login-button{display:grid;place-items:center;flex:none;width:31px;height:31px;padding:0;border:1px solid transparent;color:#b6bac5}
+.top .login-button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.top .login-button:hover{background:#383b43;border-color:#5b606d}
+.top .login-button[data-signed-in="true"]{color:#8bc8ff}
+.status{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#status{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#buildVersion{flex:none;font-variant-numeric:tabular-nums}
+
+:is(#accountPanel,#feedbackPanel){width:min(410px,calc(100% - 32px));padding:0;border:1px solid #414955;border-radius:12px;background:#22252c;color:#edf1f7;box-shadow:0 18px 50px #0008}
+:is(#accountPanel,#feedbackPanel)::backdrop{background:#0007}
+.account-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;border-bottom:1px solid #383e49}
+.account-panel-head h2{margin:0;font-size:15px}
+.account-panel-body{padding:17px 18px 18px}
+.account-panel-name{margin:0 0 12px;color:#cbd4e2;overflow-wrap:anywhere}
+.account-panel-quota{background:#1c2027;border:1px solid #364253;border-radius:8px;padding:12px}
+.account-panel-quota p{margin:0 0 5px;color:#aab9ce;font-size:12px}
+.account-panel-quota strong{display:block;font-size:24px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.account-panel-status{color:#b9c5d7;font-size:12px;margin:8px 0 0;overflow-wrap:anywhere}
+.account-panel-status:empty,.account-panel-name:empty{display:none}
+.account-panel-status[data-error="true"]{color:#ffbdc5}
+.account-panel-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px;margin-top:14px}
+#closeSessionDialog{width:min(410px,calc(100% - 32px));padding:18px;border:1px solid var(--line,#414955);border-radius:8px;background:var(--raised,#22252c);color:var(--ink,#edf1f7);box-shadow:0 18px 50px #0008}
+#closeSessionDialog::backdrop{background:#0007}
+#codexHistoryDialog{width:min(530px,calc(100% - 40px));padding:18px;border:1px solid var(--line);border-radius:8px;background:var(--raised);color:var(--ink);box-shadow:0 18px 50px #0008}
+#codexHistoryDialog::backdrop{background:#0007}
+#codexHistoryDialog h2{margin:0;font-size:16px}
+#codexHistoryList{display:block;width:100%;margin-top:10px;padding:4px;border:1px solid var(--line);border-radius:5px;background:var(--raised);color:var(--ink);font:inherit}
+#closeSessionTitle{margin:0;font-size:15px;overflow-wrap:anywhere}
+#closeSessionMessage{margin:10px 0;color:var(--muted,#b9c5d7);line-height:1.5}
+#feedbackMessage{display:block;width:100%;margin-top:8px;padding:8px;resize:vertical;
+  min-height:100px;max-height:40vh;border:1px solid var(--line,#414955);border-radius:6px;
+  background:var(--canvas,#1c2027);color:inherit}
+.project-start{display:grid;gap:6px;padding:8px}.project-start button{background:var(--raised,#27292e);color:var(--accent,#c5d2eb);text-align:center}.project-start button:hover{background:var(--hover,#33363c)}
+#projectSetupDialog {
+  --setup-focus: var(--accent, #97b5fc);
+  --setup-muted: var(--muted, #a9aeb9);
+  width: min(624px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  border: 1px solid var(--line, #494c55);
+  border-radius: 16px;
+  background: var(--surface, #24262c);
+  color: var(--ink, #f0f1f5);
+  box-shadow: 0 24px 64px #0008;
+}
+#projectSetupDialog::backdrop { background: #090b10a6; }
+.project-setup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 21px 24px 0;
+}
+.project-setup-header h2 { margin: 0; font-size: 20px; font-weight: 650; line-height: 1.4; }
+#projectSetupClose {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--setup-muted);
+  font-size: 19px;
+  line-height: 1;
+}
+#projectSetupClose:hover:not(:disabled) { background: var(--hover, #363943); color: inherit; }
+.project-setup-content { padding: 20px 24px; }
+.project-setup-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px; }
+.project-setup-field { display: grid; min-width: 0; gap: 8px; align-content: start; }
+.project-setup-field label { font-size: 12px; font-weight: 600; }
+#projectFolderChoose, #projectSetupName {
+  width: 100%;
+  height: 42px;
+  min-width: 0;
+  padding: 0 11px;
+  border: 1px solid var(--line, #50535e);
+  border-radius: 8px;
+  background: var(--canvas, #1d1f25);
+  color: inherit;
+  font-size: 13px;
+}
+#projectFolderChoose { display: flex; align-items: center; gap: 8px; text-align: left; }
+#projectFolderChoose img { width: 17px; height: 17px; flex: none; }
+#projectFolderName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-setup-choose-text { flex: none; color: var(--setup-focus); font-size: 12px; }
+#projectFolderChoose:hover:not(:disabled) { background: var(--hover, #30333c); }
+#projectSetupName::placeholder { color: var(--setup-muted); opacity: 1; }
+#projectSetupDialog button:focus-visible {
+  outline: 2px solid var(--setup-focus);
+  outline-offset: 2px;
+}
+#projectSetupName:focus { border-color: var(--setup-focus); }
+#projectSetupName:focus-visible { outline: 2px solid transparent; outline-offset: 0; box-shadow: 0 0 0 2px #779cf037; }
+#projectSetupName[aria-invalid="true"] { border-color: var(--danger, #ffb4b8); }
+.project-setup-preview {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  margin: 17px 0 0;
+  padding: 10px 11px;
+  border-radius: 8px;
+  background: var(--raised, #2c2f37);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.project-setup-preview dt { color: var(--setup-muted); }
+.project-setup-preview dd { margin: 0; overflow-wrap: anywhere; }
+.project-setup-error { margin: 10px 0 0; color: var(--danger, #ffb4b8); overflow-wrap: anywhere; }
+.project-setup-error:empty { margin: 0; }
+.project-setup-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  padding: 13px 24px;
+  border-top: 1px solid var(--line, #3b3e47);
+}
+.project-setup-actions button {
+  min-width: 72px;
+  padding: 7px 13px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+#projectSetupCancel { border-color: var(--line, #50535e); background: transparent; color: inherit; }
+#projectSetupCancel:hover:not(:disabled) { background: var(--hover, #363943); }
+#projectSetupCreate { min-width: 94px; background: var(--setup-focus); color: var(--canvas, #181e2b); }
+#projectSetupCreate:hover:not(:disabled) { filter: brightness(1.1); }
+#projectSetupDialog button:disabled { opacity: .55; cursor: default; }
+@media (max-width: 480px) {
+  .project-setup-fields { grid-template-columns: 1fr; }
+}
+.files{outline:0}.files .tree-row:focus{outline:1px solid #5b7bb5;outline-offset:-1px}.files .tree-row.drop-target{background:#3b4658;outline:1px solid #7c9ee7;outline-offset:-1px}.files.drop-root{box-shadow:inset 0 0 0 1px #7c9ee7}.git-menu-item .menu-hint{flex:none;color:#8d94a2;font-size:11px}.git-menu-item:hover:not(:disabled) .menu-hint{color:#c4cbd8}.workbench-prompt{color:var(--text,#ddd);background:var(--panel,#24252a);border:1px solid var(--border,#41424a);border-radius:8px;min-width:min(380px,85vw);padding:18px}
+.workbench-prompt label,.workbench-prompt input{display:block;width:100%}.workbench-prompt input{margin:10px 0 16px}
+.workbench-prompt form>div{display:flex;gap:8px;justify-content:flex-end}
+</style><link rel="stylesheet" href="source-control.css"><link rel="stylesheet" href="model-manager.css"><link rel="stylesheet" href="themes.css"></head><body><div class="app"><header class="top"><span class="logo"><img src="A8-Icon.png" alt=""> IDE</span><div class="project-switcher" id="projectSwitcher"><button class="project-trigger" id="projectTrigger" aria-label="项目切换" aria-haspopup="menu" aria-expanded="false"><span class="project-label" id="projectLabel">选择项目…</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button><div class="project-menu is-hidden" id="projectMenu" role="menu" aria-label="项目列表"></div></div><input id="search" placeholder="⌕ 搜索当前项目文件　⌘P"><span class="grow"></span>
+<div class="layout-switcher" id="layoutSwitcher">
+  <button type="button" id="layoutButton" class="layout-button" title="切换布局" aria-label="切换布局" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M5.5 2.5v11M10.5 2.5v11"/></svg></button>
+  <div id="layoutMenu" class="layout-menu" role="menu" aria-label="布局" hidden>
+    <button type="button" role="menuitemradio" aria-checked="false" data-layout="default"><span class="layout-name">三栏布局<small>左 · 中（编辑器 / 终端）· 右</small></span><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M5.5 2.5v11M10.5 2.5v11M5.5 9h5"/></svg></button>
+    <button type="button" role="menuitemradio" aria-checked="false" data-layout="chat-left"><span class="layout-name">对话居左<small>对话 · 文件 · 编辑器</small></span><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M7.5 2.5v11M10.5 2.5v11"/></svg></button>
+    <button type="button" role="menuitemradio" aria-checked="false" data-layout="term-right"><span class="layout-name">终端居右<small>文件 · 编辑器 · 对话（底部终端）</small></span><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M5 2.5v11M9 2.5v11M9 8h5.5"/></svg></button>
+    <button type="button" role="menuitemradio" aria-checked="false" data-layout="explorer-chat-term"><span class="layout-name">资源管理器左侧<small>文件 · 对话（上）· 终端（下）</small></span><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M5 2.5v11M5 8h9.5"/></svg></button>
+  </div>
+</div>
+<div class="account-switcher" id="accountSwitcher">
+  <button type="button" id="loginButton" class="login-button" title="A8 账号菜单" aria-label="A8 账号菜单" aria-controls="accountMenu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="9" r="2.8"/><path d="M6.8 19.8v-1.2a3.7 3.7 0 0 1 3.7-3.7h3a3.7 3.7 0 0 1 3.7 3.7v1.2"/></svg></button>
+  <div id="accountMenu" class="account-menu" role="group" aria-label="A8 账号操作" hidden>
+    <button type="button" data-account-action="signIn">登录</button>
+    <div class="account-menu-balance" role="status" data-signed-in-only hidden><span id="accountToolbarLabel">积分</span><strong id="accountToolbarBalance">—</strong></div>
+    <div class="account-menu-divider" data-signed-in-only hidden></div>
+    <button type="button" data-account-action="profile" data-signed-in-only hidden aria-label="个人中心，在浏览器中打开">
+      <span>个人中心</span><svg class="external-link" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 2.5h4.5V7m0-4.5L7 9m5-1v5.5H2.5V4H8"/></svg>
+    </button>
+    <button type="button" class="account-menu-recharge" data-account-action="recharge" data-signed-in-only hidden aria-label="充值，在浏览器中打开">
+      <span>充值</span><svg class="external-link" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 2.5h4.5V7m0-4.5L7 9m5-1v5.5H2.5V4H8"/></svg>
+    </button>
+    <div class="account-menu-divider" data-signed-in-only hidden></div>
+    <button type="button" id="accountThemeToggle" aria-controls="accountThemes" aria-expanded="false">
+      <span>主题</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+    </button>
+    <div id="accountThemes" role="group" aria-label="主题" hidden>
+      <button type="button" data-account-action="system" aria-pressed="false">跟随系统</button>
+      <button type="button" data-account-action="dark" aria-pressed="true">暗色</button>
+      <button type="button" data-account-action="navy" aria-pressed="false">深蓝</button>
+      <button type="button" data-account-action="light" aria-pressed="false">亮色</button>
+    </div>
+    <button type="button" data-account-action="update">检查更新</button>
+    <button type="button" data-account-action="help" aria-label="帮助文档，在浏览器中打开">
+      <span>帮助文档</span><svg class="external-link" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 2.5h4.5V7m0-4.5L7 9m5-1v5.5H2.5V4H8"/></svg>
+    </button>
+    <button type="button" data-account-action="feedback" data-signed-in-only hidden>问题反馈</button>
+    <button type="button" data-account-action="contact" aria-label="联系我们，在浏览器中打开">
+      <span>联系我们</span><svg class="external-link" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 2.5h4.5V7m0-4.5L7 9m5-1v5.5H2.5V4H8"/></svg>
+    </button>
+    <div class="account-menu-divider" data-signed-in-only hidden></div>
+    <button class="account-sign-out" type="button" data-account-action="signOut" data-signed-in-only hidden>退出</button>
+  </div>
+</div></header>
+<div class="body no-project" id="body"><nav class="rail" aria-label="主菜单"><button class="active" id="showFiles" title="资源管理器" aria-label="资源管理器"><svg viewBox="0 0 24 24"><path d="M3 5h7l2 2h9v12H3z"/><path d="M3 10h18"/></svg></button><button id="focusSearch" title="搜索" aria-label="搜索"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button><button id="gitButton" title="源代码管理" aria-label="源代码管理"><svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="7" r="2"/><path d="M6 7v10m0-5c0-3 3-5 10-5"/></svg></button><button id="pluginButton" title="CLI 插件" aria-label="CLI 插件"><svg viewBox="0 0 24 24"><rect x="3.2" y="3.2" width="7.4" height="7.4" rx="1.6"/><rect x="13.4" y="3.2" width="7.4" height="7.4" rx="1.6"/><rect x="3.2" y="13.4" width="7.4" height="7.4" rx="1.6"/><rect x="14.6" y="14.6" width="6.2" height="6.2" rx="1.6"/></svg></button><button id="providersButton" title="模型配置" aria-label="模型配置"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/><path d="m8 5.25 8 4.5"/></svg></button><button id="focusTerminal" title="终端" aria-label="终端"><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="m6.5 9 3 3-3 3m6 0h5"/></svg></button></nav><aside class="sidebar"><div class="head"><span id="sidebarTitle">资源管理器</span><div class="sidebar-actions"><span id="fileActions" class="explorer-actions">
+<button type="button" class="smallbtn" id="newFile" title="新建文件" aria-label="新建文件"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21H5V3h9l5 5v4M14 3v5h5m-1 6v7m-3.5-3.5h7"/></svg></button>
+<button type="button" class="smallbtn" id="newFolder" title="新建文件夹" aria-label="新建文件夹"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19H3V6h7l2 2h9v4m-3 2v7m-3.5-3.5h7"/></svg></button>
+<button type="button" class="smallbtn" id="refreshFiles" title="刷新" aria-label="刷新"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v5h-5m5 0a8 8 0 1 0 .2 6"/></svg></button>
+<button type="button" class="smallbtn" id="toggleFolders" title="展开全部文件夹" aria-label="展开全部文件夹">
+<svg id="expandFoldersIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 9 4-4 4 4m-8 6 4 4 4-4"/></svg>
+<svg id="collapseFoldersIcon" class="is-hidden" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 4 4 4-4m-8 14 4-4 4 4"/></svg>
+</button></span><span id="gitActions" class="is-hidden"><button id="gitMore" class="git-icon" title="更多 Git 操作" aria-label="更多 Git 操作" aria-haspopup="menu" aria-expanded="false" aria-controls="gitMenu">…</button></span>
+<button type="button" class="smallbtn" id="closeSidebar" title="关闭侧栏" aria-label="关闭侧栏"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+</div></div><div class="files" id="files"></div><div class="project-search is-hidden" id="projectSearchPanel"><input id="projectSearchText" placeholder="在项目中搜索内容　⌘⇧F"><div id="projectSearchResults" class="project-search-results"><div class="empty">输入文字搜索整个项目</div></div></div><section id="gitPanel" class="is-hidden" aria-label="源代码管理">
+  <div id="gitEmpty" class="git-empty"></div>
+  <div id="gitRepo" class="is-hidden">
+    <div id="gitBranch" class="git-current-branch" aria-label="当前分支"></div>
+    <div id="gitTracking" class="git-tracking"></div>
+    <textarea id="gitMessage" rows="2" aria-label="提交信息" placeholder="输入提交信息"></textarea>
+    <button id="gitCommit" class="git-primary" aria-describedby="gitCommitHint">提交暂存变更</button>
+    <div id="gitCommitHint" class="git-commit-hint" role="status"></div>
+    <div id="gitCommitConfirm" class="git-commit-confirm is-hidden" role="group" aria-labelledby="gitCommitQuestion">
+      <p id="gitCommitQuestion"></p>
+      <button id="gitCommitAll" class="git-primary">暂存全部并提交</button>
+      <button id="gitCommitCancel" class="git-icon">取消</button>
+    </div>
+    <div id="gitChanges"></div>
+  </div>
+  <div id="gitFeedback" role="status" aria-live="polite"></div>
+</section></aside><div class="split" data-resize="side"></div><main class="center" id="center">
+<section class="welcome" id="welcome" aria-labelledby="welcomeTitle">
+  <div class="welcome-content">
+    <img src="A8-Icon.png" alt="" width="52" height="52">
+    <h1 id="welcomeTitle">欢迎使用 A8 IDE</h1>
+    <div class="welcome-actions">
+      <button type="button" data-new-project>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        新建项目…
+      </button>
+      <button type="button" data-add-project>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h6l2 2h9v4M3 19l4-8h15l-4 8z"/></svg>
+        打开项目文件夹…
+      </button>
+      <button type="button" id="welcomeClone">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8v8m12-8a4 4 0 0 1-4 4H6"/><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/></svg>
+        克隆 Git 仓库…
+      </button>
+    </div>
+    <section class="welcome-projects is-hidden" id="welcomeProjects" aria-labelledby="welcomeProjectsTitle">
+      <h2 id="welcomeProjectsTitle">已添加的项目</h2>
+      <div id="welcomeProjectList"></div>
+    </section>
+  </div>
+</section>
+<div class="tab"><button class="nav-back" id="backNav" title="返回上一个位置　⌃-">←</button><button class="nav-back" id="forwardNav" title="前进到下一个位置　⌃⇧-">→</button><span id="tab">未打开文件</span><div class="open-tabs" id="openTabs"></div><div class="editor-tabs" id="editorTabs"><button id="editView" class="active">编辑</button><button id="previewView" class="is-hidden">预览</button></div><button class="editor-close" id="hideEditor" title="关闭编辑器" aria-label="关闭编辑器">×</button></div><div class="editor-info" id="info">选择文件开始编辑</div><div class="find-bar is-hidden" id="findBar"><input id="findText" placeholder="在当前文件中查找　⌘F"><span id="findCount"></span><button id="findPrev" title="上一个">↑</button><button id="findNext" title="下一个">↓</button><input id="replaceText" placeholder="替换为…"><button id="replaceOne">替换</button><button id="findClose" title="关闭">×</button></div><div class="editor-frame" id="editorFrame"><pre class="syntax-layer" id="syntax" aria-hidden="true"></pre><textarea class="editor" id="editor" spellcheck="false" disabled></textarea><div class="empty-editor-actions" id="emptyEditor"><button class="empty-action" id="emptyChat"><span>与 AI 对话</span><span class="shortcut"><kbd>⌃</kbd><kbd>⌘</kbd><kbd>I</kbd></span></button><button class="empty-action" id="emptyInlineAI"><span>Editor 内 AI 编码</span></button></div><div class="inline-ai is-hidden" id="inlineAI"><div class="inline-ai-head"><strong>Editor 内 AI 编码</strong><button id="closeInlineAI" aria-label="关闭 AI 编码">×</button></div><textarea id="inlineAIPrompt" placeholder="描述要创建或修改的代码…"></textarea><div class="inline-ai-actions"><span>Enter 发送 · Shift+Enter 换行</span><button class="inline-ai-send" id="sendInlineAI" title="发送 AI 编码请求" aria-label="发送 AI 编码请求">↑</button></div></div></div><div class="preview is-hidden" id="preview"></div><div class="plugin-page is-hidden" id="pluginPage"><div class="plugin-page-head"><div class="plugin-page-title"><strong>CLI 插件</strong><span>管理 A8 IDE 的 AI 编码命令行工具，安装后即可在右侧 AI 对话中使用</span></div><button id="closePluginPage" title="关闭" aria-label="关闭插件管理">×</button></div><div class="plugin-page-list" id="pluginPageList"></div><div class="plugin-page-foot"><button class="plugin-custom-add" id="addCustomCLI">＋ 接入已有 CLI</button></div></div><section id="modelPage" class="plugin-page is-hidden" aria-label="模型配置">
+  <div class="plugin-page-head"><div class="plugin-page-title"><strong>模型配置</strong></div>
+    <div class="model-page-actions"><button id="modelPageClose" class="git-icon" type="button" aria-label="关闭模型管理">×</button></div>
+  </div>
+  <div id="modelContent"></div>
+  <div id="modelFeedback" role="status"></div>
+</section><div class="terminal" id="terminal"><div class="term-grip" data-resize="term"></div><div class="term-head"><div class="terminal-tabs" id="terminalTabs"></div><div class="terminal-actions"><button id="newTerminal" title="新建终端">＋</button><button id="terminalProfileButton" title="选择 Shell">⌄</button><div class="terminal-profile-menu is-hidden" id="terminalProfileMenu"><button data-shell="zsh">zsh</button><button data-shell="bash">bash</button></div><button id="splitTerminal" title="拆分终端（终端聚焦时按 ⌘\）">◫</button><button id="killTerminal" title="终止终端">⌫</button><button type="button" id="clearTerminal" title="清空终端输出" aria-label="清空终端输出"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 11v6m4-6v6"/></svg></button><button id="maximizeTerminal" title="最大化终端">⌃</button><button id="hideTerminal" title="关闭面板">×</button></div></div><div class="terminal-views" id="terminalViews"></div></div><section id="gitDiff" class="git-diff is-hidden" aria-label="Git 差异">
+  <div class="head"><span id="gitDiffTitle"></span><span id="gitDiffGroup"></span><button id="gitDiffClose" class="git-icon" title="关闭差异" aria-label="关闭差异">×</button></div>
+  <pre id="gitDiffContent" tabindex="0" aria-label="差异内容"></pre>
+</section>
+<section id="gitTools" class="git-diff is-hidden" aria-label="Git 操作">
+  <div class="head">
+    <strong id="gitToolsTitle"></strong>
+    <button id="gitToolsClose" class="git-icon" title="关闭 Git 操作" aria-label="关闭 Git 操作">×</button>
+  </div>
+  <div class="git-tools-body">
+    <div id="gitToolsContent"></div>
+    <pre id="gitToolsOutput" role="status" tabindex="0"></pre>
+  </div>
+</section></main><div class="split" data-resize="chat"></div><section class="chat" id="chat" aria-label="AI 对话">
+  <header class="chat-toolbar">
+    <div class="chat-toolbar-main">
+      <span class="chat-title">AI 对话</span>
+      <div class="chat-select chat-cli-select">
+        <svg class="chat-select-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM7 9l3 3-3 3m6 0h4"/></svg>
+        <select id="cli" aria-label="CLI 客户端" title="切换 CLI 客户端"><option value="codex">Codex</option></select>
+        <svg class="chat-select-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+      </div>
+    </div>
+    <div class="chat-toolbar-actions">
+      <label class="ide-model-switch chat-tool">
+        <input type="checkbox" role="switch" id="useIDEModel" aria-label="使用 IDE 模型" disabled>
+        <span class="ide-model-switch-track" aria-hidden="true"></span>
+        <span class="chat-tool-tooltip" aria-hidden="true">使用 IDE 模型</span>
+      </label>
+      <div class="chat-model-select is-hidden" id="ideModelControls">
+        <select id="ideModelSelect" aria-label="IDE 模型"></select>
+        <span class="chat-model-label" aria-hidden="true">Model
+          <svg viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg>
+        </span>
+      </div>
+      <button class="chat-icon-button is-hidden" id="codexHistoryButton" type="button" aria-label="恢复 Codex 会话" title="恢复 Codex 会话">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5v4h4M3.5 8.5a6.5 6.5 0 1 1 1 6m5.5-8v4l2.5 1.5"/></svg>
+      </button>
+      <button class="chat-icon-button" id="newSession" type="button"
+              aria-label="新建会话" title="新建会话（聚焦对话输入框时按 ⌘N）">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11m-5.5-5.5h11"/></svg>
+      </button>
+      <span class="chat-tool">
+        <button class="chat-icon-button" id="hideChat" type="button" aria-label="关闭 AI 对话">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 5.5 9 9m0-9-9 9"/></svg>
+        </button>
+        <span class="chat-tool-tooltip" aria-hidden="true">关闭 AI 对话</span>
+      </span>
+    </div>
+  </header>
+  <div class="chat-model-row is-hidden" id="ideModelFeedback">
+    <button id="applyIDEModel" class="is-hidden" type="button">切换当前会话</button>
+    <p id="ideModelHint" role="status"></p>
+  </div>
+  <div class="sessions" id="sessions" role="tablist" aria-label="CLI 会话"></div><div class="chat-log" id="chatLog"><div class="chat-message" id="chatMessage">选择项目和 CLI，开始会话。</div></div></section></div><footer class="status"><span id="status">准备就绪</span><span id="buildVersion"></span></footer></div><div class="toast" id="toast"></div><div class="project-hint" id="projectHint" role="status" aria-atomic="true"></div>
+<dialog id="codexHistoryDialog" aria-labelledby="codexHistoryTitle">
+  <h2 id="codexHistoryTitle">恢复 Codex 会话</h2>
+  <p id="codexHistoryStatus" role="status"></p>
+  <select id="codexHistoryList" aria-label="选择要恢复的会话" size="8"></select>
+  <div class="account-panel-actions">
+    <button id="cancelCodexHistory" class="git-tool-button" type="button">取消</button>
+    <button id="confirmCodexHistory" class="git-primary" type="button">恢复会话</button>
+  </div>
+</dialog>
+<dialog id="closeSessionDialog" aria-labelledby="closeSessionTitle" aria-describedby="closeSessionMessage">
+  <h2 id="closeSessionTitle"></h2>
+  <p id="closeSessionMessage">关闭后会停止此会话，正在等待或生成的 AI 回复会中断。</p>
+  <div class="account-panel-actions">
+    <button id="cancelSessionClose" class="git-tool-button" type="button" autofocus>取消</button>
+    <button id="confirmSessionClose" class="git-primary" type="button">关闭会话</button>
+  </div>
+</dialog>
+<dialog id="accountPanel" aria-labelledby="accountPanelTitle">
+  <header class="account-panel-head">
+    <h2 id="accountPanelTitle">A8 个人中心</h2>
+    <button id="accountClose" class="git-icon" type="button" aria-label="关闭个人中心">×</button>
+  </header>
+  <div class="account-panel-body">
+    <p class="account-panel-name" id="accountName"></p>
+    <section class="account-panel-quota" aria-label="可用额度">
+      <p>可用额度</p>
+      <strong id="accountBalance">—</strong>
+    </section>
+    <p id="accountStatus" class="account-panel-status" role="status"></p>
+    <div class="account-panel-actions">
+      <button id="accountRelogin" class="git-tool-button" type="button">重新登录</button>
+      <button id="accountRefresh" class="git-tool-button" type="button">刷新额度</button>
+      <button id="accountRecharge" class="git-primary" type="button" title="打开网页版钱包">充值</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="feedbackPanel" aria-labelledby="feedbackTitle">
+  <header class="account-panel-head">
+    <h2 id="feedbackTitle">问题反馈</h2>
+    <button id="feedbackClose" class="git-icon" type="button" aria-label="关闭问题反馈">×</button>
+  </header>
+  <form id="feedbackForm" class="account-panel-body">
+    <label for="feedbackMessage">问题描述</label>
+    <textarea id="feedbackMessage" rows="6" maxlength="8000" required autofocus
+      placeholder="请描述遇到的问题和复现步骤"></textarea>
+    <p id="feedbackStatus" class="account-panel-status" role="status"></p>
+    <div class="account-panel-actions">
+      <button id="feedbackSubmit" class="git-primary" type="submit">提交反馈</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="projectSetupDialog" aria-labelledby="projectSetupTitle">
+  <header class="project-setup-header">
+    <h2 id="projectSetupTitle">新建项目</h2>
+    <button id="projectSetupClose" type="button" aria-label="关闭">×</button>
+  </header>
+  <form id="projectSetupForm">
+    <div class="project-setup-content">
+      <div class="project-setup-fields">
+        <div class="project-setup-field">
+          <label for="projectFolderChoose">存放位置</label>
+          <button id="projectFolderChoose" type="button" aria-label="选择目录">
+            <img src="vendor/material-file-icons/icons/folder.svg" alt="" width="17" height="17">
+            <span id="projectFolderName"></span>
+            <span class="project-setup-choose-text" aria-hidden="true">选择…</span>
+          </button>
+        </div>
+        <div class="project-setup-field">
+          <label for="projectSetupName">项目名称</label>
+          <input id="projectSetupName" type="text" placeholder="输入项目名称" autocomplete="off" spellcheck="false" aria-describedby="projectSetupError" required autofocus>
+        </div>
+      </div>
+      <dl class="project-setup-preview">
+        <dt>项目路径</dt>
+        <dd id="projectSetupPath"></dd>
+      </dl>
+      <p id="projectSetupError" class="project-setup-error" role="status"></p>
+    </div>
+    <div class="project-setup-actions">
+      <button id="projectSetupCancel" type="button">取消</button>
+      <button id="projectSetupCreate" type="submit">创建项目</button>
+    </div>
+  </form>
+</dialog>
+<div id="gitMenu" class="git-menu is-hidden" role="menu" aria-label="更多 Git 操作"></div>
+<dialog id="quickAccess" aria-labelledby="quickAccessTitle">
+  <header class="quick-access-head">
+    <h2 id="quickAccessTitle">快速打开文件</h2>
+    <button id="quickAccessClose" class="git-icon" type="button" aria-label="关闭">×</button>
+  </header>
+  <input id="quickAccessInput" type="search" role="combobox" aria-expanded="true"
+    aria-labelledby="quickAccessTitle" aria-controls="quickAccessResults" autocomplete="off" autofocus>
+  <p id="quickAccessEmpty" role="status"></p>
+  <div id="quickAccessResults" role="listbox" aria-labelledby="quickAccessTitle"></div>
+</dialog>
+<script src="vendor/xterm.js"></script><script src="vendor/addon-fit.js"></script><script src="terminal.js"></script><script src="vendor/highlight.min.js"></script><script src="vendor/highlight-dockerfile.min.js"></script><script src="languages.js"></script><script src="vendor/material-file-icons/manifest.js"></script><script src="file-icons.js"></script><script src="cli-plugins.js"></script><script src="source-control.js"></script><script src="git-tools.js"></script><script src="model-manager.js"></script><script src="quick-access.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const windowsHost = window.a8Windows;
+const windowsPaths = windowsHost && windowsHost.platform !== "linux";
+const directoryLabel = path => path.split(windowsPaths ? /[\\/]/ : "/").filter(Boolean).at(-1) || path;
+function absoluteProjectPath(parent, relative) {
+  if (!relative) return parent;
+  return windowsPaths
+    ? parent.replace(/[\\/]$/, "") + "\\" + relative.replaceAll("/", "\\")
+    : parent.replace(/\/$/, "") + "/" + relative;
+}
+const bridge = (op, data = {}) => windowsHost
+  ? windowsHost.send({ op, ...data })
+  : window.webkit.messageHandlers.bridge.postMessage({ op, ...data });
+const primaryModifier = event => windowsHost
+  ? event.ctrlKey && !event.metaKey : event.metaKey && !event.ctrlKey;
+function askText(message, initial = "") {
+  if (!windowsHost) return window.prompt(message, initial);
+  const dialog = document.createElement("dialog");
+  dialog.className = "workbench-prompt";
+  dialog.innerHTML = '<form method="dialog"><label><span></span><input type="text" autofocus></label><div><button value="cancel" type="submit">取消</button><button value="ok" type="submit">确定</button></div></form>';
+  dialog.querySelector("span").textContent = message;
+  const input = dialog.querySelector("input");
+  const ok = dialog.querySelector('[value="ok"]');
+  input.value = initial;
+  input.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.isComposing) {
+      event.preventDefault();
+      dialog.querySelector("form").requestSubmit(ok);
+    }
+  });
+  document.body.append(dialog);
+  dialog.showModal();
+  input.select();
+  return new Promise(resolve => {
+    dialog.addEventListener("close", () => {
+      resolve(dialog.returnValue === "ok" ? input.value : null);
+      dialog.remove();
+    }, { once: true });
+  });
+}
+const projectSetup = (() => {
+  const dialog = $("projectSetupDialog");
+  const name = $("projectSetupName");
+  const choose = $("projectFolderChoose");
+  const projectError = $("projectSetupError");
+  const cancel = $("projectSetupCancel");
+  const close = $("projectSetupClose");
+  const create = $("projectSetupCreate");
+  let path = "", sequence = 0, pending = null;
+
+  function update() {
+    const busy = pending !== null;
+    const saving = pending?.action === "create";
+    choose.disabled = busy;
+    name.readOnly = saving;
+    cancel.disabled = close.disabled = busy && pending.action !== "initial";
+    create.disabled = busy || !path || !name.value.trim();
+    create.textContent = saving ? "正在创建…" : "创建项目";
+    const directoryName = directoryLabel(path);
+    $("projectFolderName").textContent = directoryName || "正在读取…";
+    choose.title = path;
+    choose.setAttribute("aria-label", path ? "选择目录，当前位于 " + path : "选择目录");
+    $("projectSetupPath").textContent = path ? absoluteProjectPath(path, name.value.trim()) : "—";
+    name.setAttribute("aria-invalid", String(Boolean(projectError.textContent)));
+  }
+
+  function request(action, data) {
+    if (pending) return;
+    pending = { action, id: ++sequence };
+    update();
+    bridge("projectSetup", { ...pending, ...data });
+  }
+
+  function open(project) {
+    if (dialog.open) return name.focus();
+    path = name.value = projectError.textContent = "";
+    pending = null;
+    dialog.showModal();
+    name.focus();
+    request("initial", { project });
+  }
+
+  function receive(event) {
+    if (!dialog.open || !pending || event.id !== pending.id || event.action !== pending.action) return;
+    pending = null;
+    if (event.action === "create") {
+      if (!event.error) {
+        dialog.close();
+        return;
+      }
+      projectError.textContent = event.error;
+    } else if (event.path) {
+      path = event.path;
+      projectError.textContent = "";
+    }
+    update();
+    if (event.action === "pick") (event.path ? name : choose).focus();
+    if (event.error) name.focus();
+  }
+
+  choose.onclick = () => request("pick", { path });
+  name.oninput = () => { projectError.textContent = ""; update(); };
+  $("projectSetupForm").onsubmit = event => {
+    event.preventDefault();
+    if (!create.disabled) request("create", { path, name: name.value });
+  };
+  close.onclick = cancel.onclick = () => dialog.close();
+  dialog.addEventListener("cancel", event => {
+    if (cancel.disabled) event.preventDefault();
+  });
+  return { open, receive };
+})();
+window.addEventListener("error",e=>bridge("jsError",{m:String(e.message),l:e.lineno,c:e.colno}));
+document.addEventListener("click",e=>{const p=[];let n=e.target;while(n&&p.length<6){p.push((n.id?"#"+n.id:null)||(n.tagName+"."+String(n.className||"").split(" ")[0]));n=n.parentElement}bridge("debugDocClick",{p:p.join("<"),x:e.clientX,y:e.clientY})},true);
+document.addEventListener("pointerdown",e=>{const p=[];let n=e.target;while(n&&p.length<6){p.push((n.id?"#"+n.id:null)||(n.tagName+"."+String(n.className||"").split(" ")[0]));n=n.parentElement}bridge("debugDocDown",{p:p.join("<"),x:e.clientX,y:e.clientY})},true);
+const accountAvatar = $("loginButton");
+const accountSwitcher = $("accountSwitcher");
+const accountMenu = $("accountMenu");
+const accountThemes = $("accountThemes");
+const accountThemeToggle = $("accountThemeToggle");
+const accountToolbarBalance = $("accountToolbarBalance");
+let lastAccountAmount;
+let accountBalancePending = false;
+
+function closeAccountMenu(restoreFocus = false) {
+  accountMenu.hidden = true;
+  accountThemes.hidden = true;
+  accountThemeToggle.setAttribute("aria-expanded", "false");
+  accountAvatar.setAttribute("aria-expanded", "false");
+  if (restoreFocus) accountAvatar.focus();
+}
+function openAccountMenu() {
+  accountMenu.hidden = false;
+  accountAvatar.setAttribute("aria-expanded", "true");
+  accountMenu.querySelector("button:not([hidden])").focus();
+  if (accountAvatar.dataset.signedIn === "true") refreshAccountBalance();
+}
+function refreshAccountBalance() {
+  if (accountBalancePending) return;
+  renderA8AccountProfile({ loading: true });
+  bridge("refreshA8Account");
+}
+accountAvatar.onclick = () => {
+  if (accountMenu.hidden) openAccountMenu();
+  else closeAccountMenu(true);
+};
+accountAvatar.onkeydown = event => {
+  if (event.key === "ArrowDown") {
+    event.preventDefault();
+    openAccountMenu();
+  }
+};
+accountThemeToggle.onclick = () => {
+  accountThemes.hidden = !accountThemes.hidden;
+  accountThemeToggle.setAttribute("aria-expanded", String(!accountThemes.hidden));
+};
+accountMenu.onclick = event => {
+  bridge("debugMenuClick",{t:event.target.tagName+"."+String(event.target.className||""),a:event.target.closest("[data-account-action]")?.dataset.accountAction||""});
+  const action = event.target.closest("[data-account-action]")?.dataset.accountAction;
+  if (!action) return;
+  closeAccountMenu(true);
+  if (action === "signIn") bridge("openLogin");
+  else bridge("a8AccountAction", { action });
+};
+accountMenu.onkeydown = event => {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    event.stopPropagation();
+    closeAccountMenu(true);
+    return;
+  }
+  if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+  event.preventDefault();
+  const actions = Array.from(accountMenu.querySelectorAll("button")).filter(button => !button.closest("[hidden]"));
+  const index = actions.indexOf(document.activeElement);
+  const offset = event.key === "ArrowDown" ? 1 : -1;
+  const next = event.key === "Home" ? 0 : event.key === "End" ? actions.length - 1
+    : (index + offset + actions.length) % actions.length;
+  actions[next]?.focus();
+};
+function dismissAccountMenuOutside(event) {
+  if (!accountMenu.hidden && !accountSwitcher.contains(event.target)) closeAccountMenu();
+}
+document.addEventListener("pointerdown", dismissAccountMenuOutside, true);
+document.addEventListener("click", dismissAccountMenuOutside, true);
+document.addEventListener("focusin", dismissAccountMenuOutside);
+$("accountClose").onclick=()=>$("accountPanel").close();
+$("accountRefresh").onclick=()=>bridge("refreshA8Account");
+$("accountRecharge").onclick=()=>bridge("rechargeA8");
+$("accountRelogin").onclick=()=>{
+  $("accountPanel").close();
+  bridge("reloginA8");
+};
+const feedbackPanel = $("feedbackPanel");
+const feedbackMessage = $("feedbackMessage");
+let feedbackDraft;
+function setFeedbackPending(pending) {
+  feedbackMessage.disabled = pending;
+  $("feedbackSubmit").disabled = pending;
+  $("feedbackClose").disabled = pending;
+}
+function setFeedbackStatus(message, error = false) {
+  const status = $("feedbackStatus");
+  status.dataset.error = String(error);
+  status.textContent = message;
+}
+$("feedbackClose").onclick = () => feedbackPanel.close();
+feedbackPanel.oncancel = event => {
+  if (feedbackMessage.disabled) event.preventDefault();
+};
+$("feedbackForm").onsubmit = event => {
+  event.preventDefault();
+  if (feedbackMessage.disabled) return;
+  const message = feedbackMessage.value.trim();
+  if (!message || [...message].length > 4000) {
+    setFeedbackStatus("请输入 1–4000 个字符的问题描述", true);
+    return;
+  }
+  if (feedbackDraft?.message !== message) feedbackDraft = { id: crypto.randomUUID(), message };
+  setFeedbackPending(true);
+  setFeedbackStatus("正在提交…");
+  bridge("submitA8Feedback", feedbackDraft);
+};
+function renderFeedbackResult(event) {
+  setFeedbackPending(false);
+  if (event.error) {
+    setFeedbackStatus(event.error, true);
+    return;
+  }
+  feedbackDraft = undefined;
+  feedbackMessage.value = "";
+  setFeedbackStatus("反馈已提交 · 编号 " + event.id);
+}
+let projects=[],root="",files=[],current="",saveTimer=null,activeSession="",sessions=[],busy={},idleTimers={},expandedFolders=new Set(),viewMode="edit",fileKind="code",fileMessage="",imageData="",openedTabs=[],editorRecency=[],closedEditors=[],tabPositions=new Map(),navigationHistory=[],forwardHistory=[],pendingJump=null,pendingSave=null,searchTimer=null;
+const terminalUI=new A8TerminalUI(bridge,showProjectHint, windowsHost?.platform || (windowsHost ? "win32" : "darwin"));
+const escape=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const cleanOutput=s=>String(s).replace(/\x1b\][^\x1b\x07]*(?:\x07|\x1b\\)/g,"").replace(/\x1b\[[0-?]*[ -/]*[@-~]/g,"").replace(/\r(?!\n)/g,"");
+const cliTerminals=new Map(),manuallyClosedCLI=new Set();let cliSessionSequence=0;
+function cliTerminal(id) {
+  let item = cliTerminals.get(id);
+  if (item) return item;
+  const element = document.createElement("div");
+  element.className = "cli-screen is-hidden";
+  $("chatLog").append(element);
+  const term = new Terminal({
+    cursorBlink: true, fontSize: 12, fontFamily: "SFMono-Regular, Menlo, Consolas, monospace",
+    scrollback: 3000, macOptionClickForcesSelection: true, theme: a8TerminalTheme(true)
+  });
+  const fit = new FitAddon.FitAddon();
+  term.loadAddon(fit);
+  term.open(element);
+  a8AllowIMEAfterModifier(term);
+  // xterm fires onUserInput immediately before onData for keystrokes and paste.
+  // Terminal replies also fire onData, without onUserInput.
+  let userInput = false;
+  const userInputEvent = term._core?.coreService?.onUserInput;
+  userInputEvent?.(() => { userInput = true; });
+  term.onData(data => {
+    const fromUser = userInput || !userInputEvent;
+    userInput = false;
+    const session = sessions.find(item => item.id === id);
+    if (canWriteCLI(session)) {
+      if (fromUser && (data === "\x1b" || data === "\x03")) session.codexBrowsingHistory = false;
+      const codexSelection = fromUser && session.codexHistoryVisible && /^(?:\r|\n|\x1b\[13u)$/.test(data);
+      bridge("processInput", { id, data, userInput: fromUser, ...(codexSelection && { codexSelection }) });
+    }
+  });
+  term.parser.registerOscHandler(7501, data => {
+    const session = sessions.find(session => session.id === id);
+    const state = /^state=([a-z]+):app=codex(?:$|:)/.exec(data)?.[1];
+    if (session?.cli === "codex" && state) updateCLIProgramStatus(session, state);
+    return false;
+  });
+  item = { term, fit, element };
+  cliTerminals.set(id, item);
+  return item;
+}
+function showCLIChat(id,focus=false){
+  const session = sessions.find(session => session.id === id);
+  if (session?.restoring || session?.switching?.recoverProvider) return showCLIMessage("正在恢复 Codex 会话…");
+  const item=cliTerminal(id);
+  item.term.options.disableStdin=!canWriteCLI(session);
+  $("chatMessage").classList.add("is-hidden");
+  for(const [key,other] of cliTerminals)other.element.classList.toggle("is-hidden",key!==id);
+  scheduleCLIResize();
+  if(focus)requestAnimationFrame(()=>{
+    if(activeSession===id&&!item.term.options.disableStdin)item.term.focus();
+  });
+}
+function showCLIMessage(message){$("chatMessage").textContent=message;$("chatMessage").classList.remove("is-hidden");for(const item of cliTerminals.values())item.element.classList.add("is-hidden")}
+function writeCLIOutput(id, base64, onWritten) {
+  const bytes = Uint8Array.from(atob(base64), char => char.charCodeAt(0));
+  cliTerminal(id).term.write(bytes, onWritten);
+}
+let cliResizeFrame=null;
+function scheduleCLIResize(){
+  if(cliResizeFrame!==null)return;
+  cliResizeFrame=requestAnimationFrame(()=>{
+    cliResizeFrame=null;
+    const id=activeSession,item=cliTerminals.get(id);
+    if(!item||!item.element.clientWidth||!item.element.clientHeight)return;
+    item.fit.fit();
+    const {cols,rows}=item.term;
+    if(item.size?.cols===cols&&item.size?.rows===rows)return;
+    item.size={cols,rows};
+    bridge("resizeProcess",{id,cols,rows});
+  });
+}
+new ResizeObserver(scheduleCLIResize).observe($("chatLog"));
+window.addEventListener("resize",scheduleCLIResize);
+const projectHint=$("projectHint");
+let projectHintTimer,projectHintAnchor;
+function hideProjectHint(){
+  clearTimeout(projectHintTimer);
+  projectHintAnchor=null;
+  projectHint.classList.remove("show");
+  projectHint.textContent="";
+}
+function positionProjectHint(){
+  if(!projectHintAnchor)return;
+  const anchor=projectHintAnchor.getBoundingClientRect();
+  if(!anchor.width||!anchor.height){hideProjectHint();return}
+  const gap=7,edge=8,width=projectHint.offsetWidth,height=projectHint.offsetHeight;
+  const left=anchor.left-gap-width,right=anchor.right+gap;
+  const preferLeft=projectHintAnchor.id==="newSession"||projectHintAnchor.id==="sendInlineAI";
+  const x=(preferLeft&&left>=edge)||right+width>innerWidth-edge?left:right;
+  const y=anchor.top+(anchor.height-height)/2;
+  projectHint.style.left=Math.max(edge,Math.min(x,innerWidth-width-edge))+"px";
+  projectHint.style.top=Math.max(edge,Math.min(y,innerHeight-height-edge))+"px";
+}
+function showProjectHint(anchorId){
+  const anchor=$(anchorId);
+  projectHintAnchor=anchor.getClientRects().length?anchor:$("projectTrigger");
+  if(!projectHint.textContent)projectHint.textContent="请先选择项目";
+  positionProjectHint();
+  projectHint.classList.add("show");
+  clearTimeout(projectHintTimer);
+  projectHintTimer=setTimeout(hideProjectHint,2600);
+}
+window.addEventListener("resize",positionProjectHint);
+document.addEventListener("pointerdown",hideProjectHint);
+function notice(s){$("toast").textContent=s;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2500)}
+function setProject(path){if(root===path)return;if(sourceControl.switching)return notice("Git 正在更新工作区");flushPendingSave();if(root&&root!==path){terminalUI.stopAll();sessions.forEach(s=>bridge("terminateProcess",{id:s.id}))}root=path;bodyPane.classList.toggle("no-project",!root);syncExplorerForChat();hideProjectHint();sourceControl.reset();manuallyClosedCLI.clear();cliSessionSequence=0;for(const timer of Object.values(idleTimers))clearTimeout(timer);idleTimers={};busy={};files=[];expandedFolders.clear();current="";$("editor").value="";$("editor").disabled=true;fileKind="code";imageData="";openedTabs=[];editorRecency=[];closedEditors=[];tabPositions.clear();navigationHistory=[];forwardHistory=[];pendingJump=null;renderTabs();$("projectSearchText").value="";$("search").value="";showFileTree();renderFiles();selectView("edit");$("tab").textContent="未打开文件";$("info").textContent="选择文件开始编辑";activeSession="";sessions=[];for(const item of cliTerminals.values()){item.term.dispose();item.element.remove()}cliTerminals.clear();showCLIMessage(path?"正在启动 CLI…":"选择项目和 CLI，开始会话。");renderSessions();$("status").textContent=path||"准备就绪";if(path){bridge("listFiles",{project:path});terminalUI.add(path);ensureSelectedCLI()}}
+function renderProjects(){const name=root?directoryLabel(root):"选择项目…";$("projectLabel").textContent=name;$("projectTrigger").title=root||"切换项目";$("projectMenu").innerHTML='<div class="project-menu-title">切换项目</div>'+(projects.length?projects.map(path=>'<button type="button" class="project-option" role="menuitemradio" aria-checked="'+(path===root)+'" data-project-path="'+escape(path)+'" title="'+escape(path)+'"><span class="project-option-name">'+escape(directoryLabel(path))+'</span><span class="project-option-path">'+escape(path)+'</span></button>').join(""):'<div class="project-menu-empty">还没有添加项目</div>')+'<div class="project-menu-divider"></div><button type="button" class="project-add" role="menuitem" data-new-project>＋ 新建项目…</button><button type="button" class="project-add" role="menuitem" data-add-project>＋ 添加项目文件夹…</button>'}
+function closeProjectMenu(focusTrigger=false){$("projectMenu").classList.add("is-hidden");$("projectTrigger").setAttribute("aria-expanded","false");if(focusTrigger)$("projectTrigger").focus()}
+function openProjectMenu(focusItem=false){renderProjects();$("projectMenu").classList.remove("is-hidden");$("projectTrigger").setAttribute("aria-expanded","true");if(focusItem){const items=[...$("projectMenu").querySelectorAll("button")];(items.find(item=>item.dataset.projectPath===root)||items[0])?.focus()}}
+function buildFileTree(){
+ const tree={dirs:new Map(),items:[]};
+ for(const item of files){
+  const folder=item.endsWith("/"),path=folder?item.slice(0,-1):item,parts=path.split("/");
+  let node=tree,prefix="";
+  for(const name of parts.slice(0,-1)){
+   prefix+=(prefix?"/":"")+name;
+   if(!node.dirs.has(name))node.dirs.set(name,{path:prefix,dirs:new Map(),items:[]});
+   node=node.dirs.get(name);
+  }
+  const name=parts.at(-1);
+  if(folder){
+   if(!node.dirs.has(name))node.dirs.set(name,{path,dirs:new Map(),items:[]});
+  }else node.items.push({name,path});
+ }
+ return tree;
+}
+function renderFileTree(node,depth=0){
+ let html="";
+ const dirs=[...node.dirs.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+ for(const [name,dir] of dirs){
+  const open=expandedFolders.has(dir.path);
+  html+='<button class="tree-row folder-row" draggable="true" data-folder="'+escape(dir.path)+'" aria-expanded="'+open+'" style="padding-left:'+(8+depth*16)+'px"><span class="chevron">'+(open?"⌄":"›")+'</span>'+A8FileIcons.folder(dir.path,open)+'<span class="tree-name">'+escape(name)+'</span></button>';
+  if(open)html+=renderFileTree(dir,depth+1);
+ }
+ for(const file of node.items.sort((a,b)=>a.name.localeCompare(b.name))){
+  html+='<button class="tree-row file-row '+(file.path===current?"active":"")+'" draggable="true" data-file="'+escape(file.path)+'" style="padding-left:'+(25+depth*16)+'px">'+A8FileIcons.file(file.path)+'<span class="tree-name">'+escape(file.name)+'</span></button>';
+ }
+ return html;
+}
+function renderFiles(){
+ const files=$("files"),active=document.activeElement,row=files.contains(active)?active.closest?.(".tree-row"):null,key=row?(row.dataset.folder!==undefined?"d:"+row.dataset.folder:"f:"+row.dataset.file):"",hadFocus=files.contains(active);
+ renderFilesInner();
+ if(!hadFocus)return;
+ const next=key&&[...files.querySelectorAll(".tree-row")].find(r=>(r.dataset.folder!==undefined?"d:"+r.dataset.folder:"f:"+r.dataset.file)===key);
+ (next||files).focus({preventScroll:true});
+}
+function hasOpenFolder(tree){
+ return Array.from(tree.dirs.keys()).some(path=>expandedFolders.has(path));
+}
+function renderFilesInner(){
+ const tree=buildFileTree(),open=hasOpenFolder(tree);
+ const toggle=$("toggleFolders"),label=open?"收起全部文件夹":"展开全部文件夹";
+ toggle.title=label;
+ toggle.setAttribute("aria-label",label);
+ toggle.disabled=!!root&&!tree.dirs.size;
+ $("expandFoldersIcon").classList.toggle("is-hidden",open);
+ $("collapseFoldersIcon").classList.toggle("is-hidden",!open);
+
+ const query=$("search").value.trim().toLowerCase();
+ if(!root){$("files").innerHTML='<div class="project-start"><button type="button" data-new-project>新建项目…</button><button type="button" data-add-project>打开项目文件夹…</button></div>';return}
+ if(query){
+  const matches=files.filter(path=>!path.endsWith("/")&&path.toLowerCase().includes(query));
+  $("files").innerHTML=matches.map(path=>'<button class="tree-row search-match '+(path===current?"active":"")+'" data-file="'+escape(path)+'">'+A8FileIcons.file(path)+'<span class="tree-name">'+escape(path)+'</span></button>').join("")||'<div class="empty">没有匹配文件</div>';
+  return;
+ }
+ $("files").innerHTML=renderFileTree(tree)||'<div class="empty">目录为空</div>';
+}
+function kindFor(path) {
+  const extension = path.split(".").at(-1).toLowerCase();
+  if (["md", "markdown"].includes(extension)) return "markdown";
+  if (["html", "htm"].includes(extension)) return "html";
+  return ["svg", "json"].includes(extension) ? extension : "code";
+}
+const previewLabels = { markdown: "预览文档", html: "预览网页", svg: "预览 SVG", json: "格式化预览", image: "图片预览" };
+function renderFileInfo(saving = false) {
+  const editor = $("editor");
+  const info = $("info");
+  if (fileKind === "pending") {
+    info.textContent = "正在读取 " + current;
+    return;
+  }
+  if (fileKind === "unavailable") {
+    info.textContent = current + " · 无法打开";
+    return;
+  }
+  const language = A8Languages.detect(current, editor.value);
+  const type = fileKind === "image" ? current.split(".").at(-1).toUpperCase() + " 图片" :
+    fileKind === "svg" ? "SVG" : language.label;
+  const highlighted = A8Languages.usesHighlight(language.id, editor.value);
+  const hint = fileKind === "image" ? "只读预览" :
+    viewMode === "preview" ? previewLabels[fileKind] :
+    editor.value.length > A8Languages.highlightLimit && language.id !== "generic" ? "大文件 · 纯文本显示" :
+    highlighted ? "语法高亮" : "纯文本编辑";
+  const badge = document.createElement("span");
+  badge.className = "editor-file-type";
+  badge.textContent = type;
+  const detail = document.createElement("span");
+  detail.className = "editor-file-hint";
+  detail.textContent = [hint, saving ? "保存中…" : null, current].filter(Boolean).join(" · ");
+  detail.title = detail.textContent;
+  info.replaceChildren(badge, detail);
+}
+function markdownHTML(text){let inCode=false,out=[];for(const line of text.split("\n")){if(/^```/.test(line)){out.push(inCode?"</code></pre>":"<pre><code>");inCode=!inCode;continue}if(inCode){out.push(escape(line)+"\n");continue}const t=escape(line).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>");if(/^### /.test(line))out.push("<h3>"+t.slice(4)+"</h3>");else if(/^## /.test(line))out.push("<h2>"+t.slice(3)+"</h2>");else if(/^# /.test(line))out.push("<h1>"+t.slice(2)+"</h1>");else if(/^> /.test(line))out.push("<blockquote>"+t.slice(2)+"</blockquote>");else if(/^- /.test(line))out.push("<p>• "+t.slice(2)+"</p>");else if(line.trim())out.push("<p>"+t+"</p>");else out.push("<br>")}if(inCode)out.push("</code></pre>");return out.join("")}
+function selectView(mode) {
+  viewMode = mode;
+  const preview = mode === "preview";
+  $("editorFrame").classList.toggle("is-hidden", preview);
+  $("preview").classList.toggle("is-hidden", !preview);
+  $("editView").classList.toggle("active", !preview);
+  $("previewView").classList.toggle("active", preview);
+  if (preview) renderPreview();
+  if (current) renderFileInfo();
+}
+function configureEditor(kind, message = "") {
+  fileKind = kind;
+  fileMessage = message;
+  const previewLabel = previewLabels[kind];
+  $("editView").classList.toggle("is-hidden", $("editor").disabled);
+  $("previewView").classList.toggle("is-hidden", !previewLabel);
+  if (previewLabel) $("previewView").textContent = previewLabel;
+  renderSyntax();
+  selectView(kind === "image" || kind === "unavailable" ? "preview" : "edit");
+}
+function renderSyntax() {
+  const text = $("editor").value;
+  $("syntax").innerHTML = A8Languages.highlight(text, A8Languages.detect(current, text).id);
+}
+function previewError(pane, message) {
+  const status = document.createElement("p");
+  status.className = "file-preview-status";
+  status.setAttribute("role", "status");
+  status.textContent = message;
+  pane.replaceChildren(status);
+}
+function renderPreview() {
+  const pane = $("preview");
+  const text = $("editor").value;
+  pane.className = "preview";
+  pane.replaceChildren();
+  if (fileKind === "unavailable") {
+    previewError(pane, fileMessage);
+  } else if (fileKind === "image" || fileKind === "svg") {
+    pane.classList.add("preview-image");
+    const img = document.createElement("img");
+    img.alt = current;
+    img.onerror = () => {
+      if (img.isConnected) previewError(pane, fileKind === "svg" ? "无法预览 SVG，请检查源码" : "无法预览这张图片");
+    };
+    img.src = fileKind === "image" ? imageData : "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(text)));
+    pane.append(img);
+  } else if (fileKind === "html") {
+    pane.classList.add("html");
+    const iframe = document.createElement("iframe");
+    iframe.title = "HTML 预览";
+    iframe.setAttribute("sandbox", "");
+    iframe.srcdoc = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:">' + text;
+    pane.append(iframe);
+  } else if (fileKind === "markdown") {
+    pane.classList.add("markdown");
+    pane.innerHTML = markdownHTML(text);
+  } else if (fileKind === "json") {
+    pane.classList.add("json");
+    try {
+      const pre = document.createElement("pre");
+      pre.className = "syntax-code";
+      pre.innerHTML = A8Languages.highlight(JSON.stringify(JSON.parse(text), null, 2), "json");
+      pane.append(pre);
+    } catch (error) {
+      previewError(pane, "JSON 格式有误 · " + error.message);
+    }
+  }
+}
+function renderSessions() {
+  $("codexHistoryButton").classList.toggle("is-hidden", !!windowsHost || selectedPlugin().id !== "codex");
+  const bar = $("sessions");
+  bar.innerHTML = sessions.map(session => {
+    const active = session.id === activeSession;
+    const status = session.exited ? " · 已退出" : session.restoring || session.switching?.recoverProvider ? " · 恢复中" :
+      session.switching ? " · 切换中" :
+      !canWriteCLI(session) ? " · 只读" : "";
+    const caption = escape(session.name + status);
+    return '<div class="session-tab' + (active ? ' active' : '') + '" role="presentation">' +
+      '<button class="session-select" role="tab" data-session="' + session.id + '" aria-selected="' + active + '" tabindex="' + (active ? 0 : -1) + '" title="' +
+      caption + '">' + caption + '</button><button class="session-close" data-close-session="' + session.id +
+      '" title="关闭并停止会话" aria-label="关闭并停止 ' + escape(session.name) +
+      '"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8m0-8-8 8"/></svg></button></div>';
+  }).join("");
+  modelManager.updateHint();
+  const active = bar.querySelector(".session-tab.active");
+  if (!active) return;
+  const row = bar.getBoundingClientRect();
+  const tab = active.getBoundingClientRect();
+  if (tab.left < row.left) bar.scrollLeft += tab.left - row.left;
+  else if (tab.right > row.right) bar.scrollLeft += tab.right - row.right;
+}
+function closeCLISession(id){const index=sessions.findIndex(s=>s.id===id);if(index<0)return;const session=sessions[index];if(modelManager.canUseRoute(session))manuallyClosedCLI.add(session.cli);bridge("terminateProcess",{id});clearCLIBusy(id);const item=cliTerminals.get(id);if(item){item.term.dispose();item.element.remove();cliTerminals.delete(id)}sessions.splice(index,1);if(activeSession===id){const next=sessions[Math.min(index,sessions.length-1)];activeSession=next?.id||"";if(next){cliSelection=next.cli;$("cli").value=next.cli;localStorage.setItem("a8-selected-cli",next.cli);showCLIChat(next.id,true)}else showCLIMessage("会话已关闭，点击「新建会话」启动 "+selectedPlugin().name)}renderSessions()}
+function flushPendingSave(){clearTimeout(saveTimer);if(pendingSave){bridge("saveFile",pendingSave);pendingSave=null}}
+function renderTabs(){const host=$("openTabs");host.innerHTML=openedTabs.map(path=>'<button class="open-tab '+(path===current?"active":"")+'" data-tab="'+escape(path)+'" title="'+escape(path)+'"><span>'+escape(path.split("/").pop())+'</span><span class="close-tab" data-close="'+escape(path)+'">×</span></button>').join("");$("tab").classList.toggle("is-hidden",openedTabs.length>0);$("backNav").disabled=navigationHistory.length===0;$("forwardNav").disabled=forwardHistory.length===0;$("center").classList.toggle("no-file",!current);$("emptyEditor").classList.toggle("is-hidden",!!current)}
+function rememberPosition(){if(current&&!$("editor").disabled)tabPositions.set(current,{start:$("editor").selectionStart,scroll:$("editor").scrollTop})}
+function openFile(path,closeGitTools=true){bodyPane.classList.remove("editor-hidden");if(!root||!path||sourceControl.switching)return;if(closeGitTools){modelManager.close(true);gitTools.close()}sourceControl.closeDiff();hidePluginPage();flushPendingSave();rememberPosition();pendingJump=null;current=path;$("editor").disabled=true;$("editor").value="";imageData="";configureEditor("pending");if(!openedTabs.includes(path))openedTabs.push(path);editorRecency=[path,...editorRecency.filter(item=>item!==path)];let parent="";for(const part of path.split("/").slice(0,-1)){parent+=(parent?"/":"")+part;expandedFolders.add(parent)}renderTabs();renderFiles();bridge("readFile",{project:root,path})}
+function rememberClosedEditor(path) {
+  closedEditors = closedEditors.filter(item => item !== path);
+  closedEditors.push(path);
+  if (closedEditors.length > 50) closedEditors.shift();
+}
+function resetEditor() {
+  pendingJump = null;
+  current = "";
+  $("editor").value = "";
+  $("editor").disabled = true;
+  $("tab").textContent = "未打开文件";
+  $("info").textContent = "选择文件开始编辑";
+  fileKind = "code";
+  renderSyntax();
+  selectView("edit");
+}
+function closeTab(path, remember = true) {
+  const index = openedTabs.indexOf(path);
+  if (index < 0) return;
+  flushPendingSave();
+  if (remember) rememberClosedEditor(path);
+  openedTabs.splice(index, 1);
+  editorRecency = editorRecency.filter(item => item !== path);
+  if (path === current) {
+    rememberPosition();
+    current = "";
+    const next = openedTabs[Math.min(index, openedTabs.length - 1)];
+    if (next) openFile(next); else resetEditor();
+  }
+  renderTabs();
+  renderFiles();
+}
+function closeAllEditors() {
+  flushPendingSave();
+  rememberPosition();
+  for (const path of openedTabs) if (path !== current) rememberClosedEditor(path);
+  if (current) rememberClosedEditor(current);
+  openedTabs = [];
+  editorRecency = [];
+  resetEditor();
+  renderTabs();
+  renderFiles();
+}
+function reopenEditor() {
+  while (closedEditors.length) {
+    const path = closedEditors.pop();
+    if (files.includes(path) && !openedTabs.includes(path)) {
+      navigateToFile(path);
+      break;
+    }
+  }
+}
+function showPosition(path,line,column=1){if(current!==path)openFile(path);if(fileKind==="pending"){pendingJump={path,line,column};return}if($("editor").disabled)return;selectView("edit");const content=$("editor").value,lines=content.split("\n"),row=Math.max(0,Math.min(lines.length-1,line-1));let offset=0;for(let i=0;i<row;i++)offset+=lines[i].length+1;offset+=Math.max(0,Math.min(lines[row].length,column-1));const area=$("editor"),height=parseFloat(getComputedStyle(area).lineHeight)||22;area.focus();area.setSelectionRange(offset,offset);area.scrollTop=Math.max(0,(row-3)*height);$("syntax").scrollTop=area.scrollTop;for(const parent of path.split("/").slice(0,-1).reduce((acc,part)=>{acc.push((acc.at(-1)?acc.at(-1)+"/":"")+part);return acc},[]))expandedFolders.add(parent);renderFiles()}
+function editorLocation() {
+  if (!current) return null;
+  if (pendingJump?.path === current) return pendingJump;
+  const editor = $("editor");
+  const lines = editor.value.slice(0, editor.selectionStart).split("\n");
+  return { path: current, line: lines.length, column: lines.at(-1).length + 1 };
+}
+function navigateToFile(path, line, column = 1) {
+  if (!root || !path || sourceControl.switching) return;
+  const origin = editorLocation();
+  if (origin && (path !== origin.path || (line !== undefined && (line !== origin.line || column !== origin.column)))) {
+    navigationHistory.push(origin);
+    if (navigationHistory.length > 100) navigationHistory.shift();
+    forwardHistory = [];
+  }
+  if (line !== undefined) showPosition(path, line, column);
+  else if (path !== current) openFile(path);
+  renderTabs();
+}
+function travelHistory(from, to) {
+  if (sourceControl.switching || $("quickAccess").open || document.querySelector("dialog[open]")) return;
+  const destination = from.pop();
+  if (!destination) return;
+  const origin = editorLocation();
+  if (origin) to.push(origin);
+  showPosition(destination.path, destination.line, destination.column);
+  renderTabs();
+}
+function goBack() { travelHistory(navigationHistory, forwardHistory); }
+function goForward() { travelHistory(forwardHistory, navigationHistory); }
+function referenceAtCursor(){const text=$("editor").value,pos=$("editor").selectionStart,lineStart=text.lastIndexOf("\n",pos-1)+1,lineEnd=text.indexOf("\n",pos),line=text.slice(lineStart,lineEnd<0?text.length:lineEnd),at=pos-lineStart;const lang=A8Languages.detect(current,text).id;const imported=/\b(import|from|require)\b/.test(line)||lang==="go"&&/^[\s]*["']/.test(line);if(imported){const quote=/["']([^"']+)["']/g;for(const m of line.matchAll(quote)){if(at>=m.index+1&&at<=m.index+m[0].length-1)return {symbol:m[1],qualifier:"",kind:"module"}}if(lang==="python"){const m=line.match(/\bfrom\s+([\w.]+)\s+import/);if(m&&at>=m.index+5&&at<=m.index+5+m[1].length)return {symbol:m[1],qualifier:"",kind:"module"}}}let left=at,right=at;while(left>0&&/[\w$]/.test(line[left-1]))left--;while(right<line.length&&/[\w$]/.test(line[right]))right++;if(left===right)return null;const symbol=line.slice(left,right),qualifier=line.slice(0,left).match(/([A-Za-z_$][\w$]*)\.$/)?.[1]||"";return {symbol,qualifier,kind:"symbol"}}
+function goToDefinition(){if(!current)return;const ref=referenceAtCursor();if(!ref)return;bridge("resolveDefinition",{project:root,path:current,...ref})}
+function showProjectSearch(){if(!root)return showProjectHint("focusSearch");modelManager.close();sourceControl.hide();hidePluginPage();revealExplorer();activateRail("focusSearch");$("sidebarTitle").textContent="全局搜索";$("fileActions").classList.add("is-hidden");$("files").classList.add("is-hidden");$("projectSearchPanel").classList.remove("is-hidden");$("projectSearchText").focus()}
+function showFileTree(reveal=false){modelManager.close();sourceControl.hide();hidePluginPage();if(reveal)revealExplorer();activateRail("showFiles");$("sidebarTitle").textContent="资源管理器";$("fileActions").classList.remove("is-hidden");$("projectSearchPanel").classList.add("is-hidden");$("files").classList.remove("is-hidden")}
+function renderProjectSearch(items){$("projectSearchResults").innerHTML=items.length?items.map(item=>'<button data-result="'+escape(item.path)+'" data-line="'+item.line+'" data-column="'+item.column+'"><strong>'+escape(item.path)+':'+item.line+'</strong><small>'+escape(item.preview)+'</small></button>').join(""):'<div class="empty">没有找到匹配内容</div>'}
+function showFind(){if(!current)return;$("findBar").classList.remove("is-hidden");$("findText").focus();$("findText").select();updateFindCount()}
+function updateFindCount(){const needle=$("findText").value,hay=$("editor").value;if(!needle){$("findCount").textContent="";return}let count=0,start=0;while((start=hay.toLowerCase().indexOf(needle.toLowerCase(),start))>=0){count++;start+=Math.max(1,needle.length)}$("findCount").textContent=count+" 处"}
+function findNext(direction=1){const needle=$("findText").value;if(!needle)return;const area=$("editor"),hay=area.value.toLowerCase(),query=needle.toLowerCase();let at=direction>0?hay.indexOf(query,area.selectionEnd):hay.lastIndexOf(query,area.selectionStart-1);if(at<0)at=direction>0?hay.indexOf(query):hay.lastIndexOf(query);if(at>=0){selectView("edit");area.focus();area.setSelectionRange(at,at+needle.length);const line=area.value.slice(0,at).split("\n").length;area.scrollTop=Math.max(0,(line-4)*(parseFloat(getComputedStyle(area).lineHeight)||22))}}
+
+function loadCustomCLIPlugins(){try{return JSON.parse(localStorage.getItem("a8-custom-cli-plugins")||"[]").filter(p=>p&&/^custom-[A-Za-z0-9._-]+$/.test(p.id)&&/^[A-Za-z0-9._-]+$/.test(p.executable)&&Array.isArray(p.commands))}catch{return []}}
+let cliPlugins=[...A8CLIPlugins,...loadCustomCLIPlugins()],cliStatus={},cliInstalling=new Set(),cliSelection=localStorage.getItem("a8-selected-cli")||"codex";
+function selectedPlugin(){return cliPlugins.find(p=>p.id===$("cli").value)||cliPlugins[0]}
+function renderCLIPlugins(){const available=cliPlugins.filter(p=>p.default||cliStatus[p.id]?.path),select=$("cli");select.innerHTML=available.map(p=>'<option value="'+escape(p.id)+'">'+escape(p.name)+'</option>').join("");select.value=available.some(p=>p.id===cliSelection)?cliSelection:"codex";renderPluginPage();modelManager.renderChooser()}
+const pluginBadgeColor={codex:"#565d6b",claude:"#c05a2e",kimi:"#3b6fd4",opencode:"#8a63d2",qwen:"#6d28d9",kilo:"#2e9e5b",qoder:"#d4882e"};
+function renderPluginPage(){$("pluginPageList").innerHTML=cliPlugins.map(p=>{const status=cliStatus[p.id]||{},installing=cliInstalling.has(p.id),installed=!!status.path,state=installing?"正在安装…":installed?(status.managed?"已安装 · 由 A8 IDE 管理":"已安装 · "+status.path):"未安装",action=installed?'<button class="plugin-installed" disabled>已安装</button>':installing?'<button class="plugin-install" disabled>安装中…</button>':p.id.startsWith("custom-")?'<button class="plugin-install" data-detect-cli="'+escape(p.id)+'">重新检测</button>':'<button class="plugin-install" data-install-cli="'+escape(p.id)+'">安装</button>',tag=installed?'<span class="plugin-tag installed">已安装</span>':p.default?'<span class="plugin-tag">默认</span>':"";return '<div class="plugin-card"><span class="plugin-card-badge" style="background:'+(pluginBadgeColor[p.id]||"#5a6070")+'">'+escape(p.name.trim().charAt(0).toUpperCase())+'</span><div class="plugin-card-info"><div class="plugin-card-name">'+escape(p.name)+tag+'</div><div class="plugin-card-desc">'+escape(p.tagline||p.executable)+'</div><div class="plugin-card-state">'+escape(state)+'</div></div>'+action+'</div>'}).join("")}
+function requestCLIStatuses(){bridge("listCLIPlugins");for(const p of cliPlugins.filter(p=>p.id.startsWith("custom-")))bridge("checkCLIExecutable",{name:p.executable})}
+function showPluginPage(){modelManager.close();gitTools.close();sourceControl.closeDiff();$("pluginPage").classList.remove("is-hidden");activateRail("pluginButton");requestCLIStatuses();renderPluginPage()}
+function hidePluginPage(){if($("pluginPage").classList.contains("is-hidden"))return;$("pluginPage").classList.add("is-hidden");activateRail(sourceControl.visible?"gitButton":$("projectSearchPanel").classList.contains("is-hidden")?"showFiles":"focusSearch")}
+function openCLIPlugins(){showPluginPage()}
+async function addCustomCLI(){const name=(await askText("CLI 插件名称"));if(!name)return;const executable=(await askText("可执行命令名称，例如 aider"));if(!executable)return;if(!/^[A-Za-z0-9._-]+$/.test(executable))return notice("命令名称只能包含字母、数字、点、下划线和连字符");const id="custom-"+executable;if(cliPlugins.some(p=>p.id===id||p.executable===executable))return notice("这个 CLI 已接入");const raw=(await askText("常用斜杠命令，用逗号分隔", "/help,/status"))||"";const commands=[...new Set(raw.split(/[，,\s]+/).filter(x=>/^\/[A-Za-z0-9:_-]+$/.test(x)))].map(command=>[command,"自定义 CLI 命令"]);cliPlugins.push({id,name,executable,commands});localStorage.setItem("a8-custom-cli-plugins",JSON.stringify(cliPlugins.filter(p=>p.id.startsWith("custom-"))));bridge("checkCLIExecutable",{name:executable});renderPluginPage()}
+$("pluginButton").onclick=()=>$("pluginPage").classList.contains("is-hidden")?showPluginPage():hidePluginPage();$("closePluginPage").onclick=hidePluginPage;$("addCustomCLI").onclick=addCustomCLI;$("pluginPageList").onclick=e=>{const install=e.target.closest("[data-install-cli]"),detect=e.target.closest("[data-detect-cli]");if(install){const id=install.dataset.installCli;cliInstalling.add(id);renderPluginPage();bridge("installCLIPlugin",{id})}else if(detect){const p=cliPlugins.find(p=>p.id===detect.dataset.detectCli);if(p)bridge("checkCLIExecutable",{name:p.executable})}};$("cli").onchange=e=>{cliSelection=e.target.value;manuallyClosedCLI.delete(cliSelection);localStorage.setItem("a8-selected-cli",cliSelection);modelManager.renderChooser();ensureSelectedCLI()};
+renderCLIPlugins();requestCLIStatuses();
+function canWriteCLI(session) {
+  return !!session && !session.exited && !session.restoring && !session.switching && modelManager.canUseRoute(session);
+}
+function isCLIWorking(session) {
+  return !!session && (session.programStatus === "working" || session.programStatus === "blocked");
+}
+function updateCLIProgramStatus(session, state) {
+  const wasWorking = isCLIWorking(session);
+  session.programStatus = state;
+  if (state === "idle" || state === "done" || state === "error") clearCLIBusy(session.id);
+  if (state === "working" && !wasWorking) {
+    session.log = "";
+    delete session.connectionHint;
+    if (session.id === activeSession) modelManager.updateHint();
+  }
+}
+function requestCLISwitch(session, providerRecovery = null) {
+  if (!session || (session.exited && !session.canRetryContinuation) || session.restoring || session.switching) return;
+  const route = modelManager.route(session.cli);
+  const continuing = providerRecovery || modelManager.canContinueCodex(session);
+  const model = route === "native" ? null : modelManager.selected(session.cli)?.model;
+  if (!route || (!continuing && (route === "native" || session.route === "native" || route === session.route)) ||
+      (route !== "native" && !model) || modelManager.problem(session.cli)) return;
+  if (continuing && !providerRecovery && (busy[session.id] || isCLIWorking(session))) {
+    return notice("请等 Codex 当前操作结束，再切换模型。");
+  }
+  if (session.cli !== "codex") {
+    // Only Codex can resume its conversation; other CLIs restart with the new model.
+    if (busy[session.id]) return notice("请等当前操作结束，再切换模型。");
+    const plugin = cliPlugins.find(item => item.id === session.cli);
+    if (plugin) startCLI(plugin, session);
+    return;
+  }
+  session.switching = { route, modelName: model?.name };
+  if (providerRecovery) {
+    session.codexBrowsingHistory = false;
+    session.switching.recoverProvider = true;
+    if (typeof providerRecovery === "string") session.switching.selectedThread = providerRecovery;
+    if (providerRecovery.fromCommandCenter) {
+      session.switching.fromCommandCenter = true;
+      session.switching.dismissPicker = providerRecovery.dismissPicker;
+    }
+  }
+  if (session.id === activeSession) showCLIChat(session.id);
+  renderSessions();
+  if (session.started || session.canRetryContinuation) switchRunningCLI(session);
+}
+function switchRunningCLI(session) {
+  bridge("switchProcessModel", {
+    id: session.id,
+    route: session.switching.route,
+    repairHistory: !!session.encryptedHistoryError,
+    busy: !!busy[session.id] || isCLIWorking(session),
+    ...(session.switching.recoverProvider && {
+      recoverProvider: true, selectedThread: session.switching.selectedThread
+    }),
+    ...(session.switching.fromCommandCenter && {
+      fromCommandCenter: true, dismissPicker: session.switching.dismissPicker
+    }),
+  });
+}
+function clearCLIBusy(id) {
+  clearTimeout(idleTimers[id]);
+  delete idleTimers[id];
+  delete busy[id];
+}
+function scheduleCLIIdle(id) {
+  clearTimeout(idleTimers[id]);
+  idleTimers[id] = setTimeout(() => clearCLIBusy(id), 1800);
+}
+function startCLI(plugin = selectedPlugin(), replacing = null, recovery = null) {
+  if (!root) return showProjectHint("newSession");
+  const problem = modelManager.problem(plugin.id);
+  if (problem) return notice(problem);
+  const path = cliStatus[plugin.id]?.path;
+  if (!path) {
+    openCLIPlugins();
+    return notice("请先安装或接入 " + plugin.name);
+  }
+  const route = modelManager.route(plugin.id);
+  const model = modelManager.enabled ? modelManager.selected(plugin.id)?.model : null;
+  const activate = !replacing || activeSession === replacing.id;
+  const sequence = ++cliSessionSequence;
+  const id = "cli-" + Date.now() + "-" + sequence;
+  const command = "'" + path.replaceAll("'", "'\\''") + "'";
+  const name = plugin.name + " " + sequence;
+  sessions.push({ id, cli: plugin.id, route, name, modelName: model?.name, exited: false, restoring: !!recovery, log: "" });
+  if (activate) activeSession = id;
+  if (replacing) closeCLISession(replacing.id);
+  manuallyClosedCLI.delete(plugin.id);
+  renderSessions();
+  if (activate) showCLIChat(id, true);
+  bridge("startProcess", { project: root, id, command, client: plugin.id, route, ...(recovery && { recovery }) });
+}
+function ensureSelectedCLI() {
+  const plugin = selectedPlugin();
+  const problem = modelManager.problem(plugin.id);
+  const available = candidate => candidate.cli === plugin.id &&
+    (candidate.restoring || candidate.switching || (!modelManager.canContinueCodex(candidate) && canWriteCLI(candidate)));
+  const session = sessions.find(candidate => candidate.id === activeSession && candidate.cli === plugin.id &&
+    (candidate.resumeFailed || modelManager.canContinueCodex(candidate) || available(candidate))) ||
+    [...sessions].reverse().find(candidate => !candidate.encryptedHistoryError && available(candidate));
+  if (session) {
+    activeSession = session.id;
+    showCLIChat(session.id);
+  } else {
+    activeSession = "";
+    const closed = manuallyClosedCLI.has(plugin.id);
+    const installed = !!cliStatus[plugin.id]?.path;
+    showCLIMessage(!root ? "选择项目和 CLI，开始会话。" : problem ||
+      (cliInstalling.has(plugin.id) ? plugin.name + " 正在安装…" :
+       closed ? "会话已关闭，点击「新建会话」启动 " + plugin.name :
+       installed ? "正在启动 " + plugin.name + "…" : "请在插件面板安装 " + plugin.name));
+    if (root && !problem && installed && !closed) startCLI();
+  }
+  renderSessions();
+}
+function sendText(text) {
+  if (!text.trim()) return false;
+  let session = sessions.find(candidate => candidate.id === activeSession && candidate.cli === $("cli").value);
+  if (session?.restoring || session?.switching) {
+    notice(session.restoring || session.switching?.recoverProvider ? "正在恢复会话，请稍后再发送。" : "正在切换模型，请稍后再发送。");
+    return false;
+  }
+  if (modelManager.canContinueCodex(session)) {
+    requestCLISwitch(session);
+    return false;
+  }
+  if (session?.resumeFailed) {
+    notice(session.canRetryContinuation ? "请点击「恢复对话」重试。" : "Codex 会话恢复失败。");
+    return false;
+  }
+  if (!canWriteCLI(session)) {
+    activeSession = "";
+    startCLI();
+    session = sessions.find(candidate => candidate.id === activeSession);
+  }
+  if (!canWriteCLI(session)) return false;
+  bridge("sendProcess", { id: session.id, text });
+  busy[session.id] = true;
+  scheduleCLIIdle(session.id);
+  return true;
+}
+function codexRecoveryTarget(text) {
+  const rejected = /Failed\s+to\s+resume\s+session\s+from\s+([\s\S]{1,2048}?):\s*thread\/resume[\s\S]{0,512}?Cannot\s+change\s+this\s+thread['’]s\s+model\s+provider\s+from/i.exec(text);
+  if (rejected) {
+    const target = rejected[1].replace(/\s/g, "");
+    return /([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})(?:\.jsonl)?$/i.exec(target)?.[1] ?? null;
+  }
+  if (/Failed\s+to\s+attach\s+to\s+task:\s*thread\/resume[\s\S]{0,512}?Cannot\s+change\s+this\s+thread['’]s\s+model\s+provider\s+from/i.test(text)) {
+    return { fromCommandCenter: true, dismissPicker: /Return\s+to\s+command\s+center/i.test(text) };
+  }
+  // This screen displays the selected thread read-only. Codex prints its ID on exit.
+  return /Model\s+provider\s+unavailable/i.test(text) &&
+    /continue\s+in\s+new\s+chat[\s\S]{0,120}start\s+fresh/i.test(text) ? true : null;
+}
+function isCodexResumePicker(screen) {
+  return /Resume\s+a\s+previous\s+session/i.test(screen) && /Loading\s+sessions|Sort:|select\s+session/i.test(screen);
+}
+function isCodexCommandCenter(screen) {
+  return /Agent\s+command\s+center/i.test(screen);
+}
+function codexRecoveryScreen(terminal) {
+  const buffer = terminal.buffer.active;
+  let screen = "";
+  for (let row = 0; row < terminal.rows; row++) {
+    const line = buffer.getLine(buffer.baseY + row);
+    if (line) screen += (line.isWrapped ? "" : "\n") + line.translateToString(true);
+  }
+  return screen;
+}
+function receiveCLIEvent(event) {
+  const session = sessions.find(item => item.id === event.id);
+  if (!session) return;
+  const { id, type } = event;
+  if (type === "output") {
+    const processGeneration = session.processGeneration;
+    const inspect = () => {
+      if (!sessions.includes(session) || processGeneration !== session.processGeneration) return;
+      if (session.cli === "codex") {
+        session.log = (session.log + cleanOutput(event.text)).slice(-4096);
+        if (!windowsHost && event.data && session.started && !session.switching) {
+          const screen = codexRecoveryScreen(cliTerminal(id).term);
+          session.codexHistoryVisible = isCodexCommandCenter(screen) || isCodexResumePicker(screen);
+          if (session.codexHistoryVisible) session.codexBrowsingHistory = true;
+          const target = session.codexBrowsingHistory && codexRecoveryTarget(screen);
+          if (target) requestCLISwitch(session, target);
+        }
+        if (session.route === "native" && !session.encryptedHistoryError &&
+            /"code"\s*:\s*"invalid_encrypted_content"/.test(session.log)) {
+          session.encryptedHistoryError = true;
+          if (id === activeSession) modelManager.updateHint();
+        }
+        if (session.route !== "native") modelManager.checkCLIOutput(session);
+      }
+      if (busy[id] && !session.programStatus) scheduleCLIIdle(id);
+    };
+    if (event.data) writeCLIOutput(id, event.data, inspect);
+    else inspect();
+    return;
+  }
+  if (type === "processInputFailed") {
+    clearCLIBusy(id);
+    if (id === activeSession) notice(event.message);
+    return;
+  }
+  const terminal = cliTerminal(id);
+  const wasRestoring = session.restoring || session.switching?.recoverProvider;
+  delete session.restoring;
+  if (type === "started") {
+    const initialStart = !session.started;
+    if (event.resetTerminal) terminal.term.write("\x1bc");
+    session.started = true;
+    session.processGeneration = (session.processGeneration || 0) + 1;
+    session.codexBrowsingHistory = false;
+    session.codexHistoryVisible = false;
+    session.programStatus = "";
+    if (initialStart && session.switching && session.switching.route !== event.route) {
+      session.route = event.route;
+      switchRunningCLI(session);
+      return;
+    }
+    if (initialStart && !session.switching && session.route !== event.route) {
+      session.route = event.route;
+      session.modelName = modelManager.compatible(session.cli)
+        .find(entry => modelManager.entryRoute(entry) === event.route)?.model.name;
+    }
+    if (session.switching?.route === event.route) {
+      session.route = event.route;
+      session.modelName = session.switching.modelName;
+      session.log = "";
+      session.exited = false;
+      delete session.resumeFailed;
+      delete session.canRetryContinuation;
+      delete session.encryptedHistoryError;
+      delete session.providerHint;
+      delete session.connectionHint;
+      delete terminal.size;
+    }
+  } else if (type === "modelSwitchFailed") {
+    delete session.switching;
+    if (id === activeSession) notice(event.message);
+    if (id === activeSession) showCLIChat(id);
+    renderSessions();
+    return;
+  } else {
+    const failedSwitch = session.started && session.switching;
+    session.exited = true;
+    session.started = false;
+    if (type === "startFailed") {
+      if (wasRestoring || failedSwitch || event.canRetry) session.resumeFailed = true;
+      session.canRetryContinuation = event.canRetry === true;
+      terminal.term.writeln("\r\n" + (failedSwitch ? "模型切换失败：" : "启动失败：") + event.message);
+    } else if (event.code !== 0) {
+      terminal.term.writeln("\r\n[CLI 已退出，代码 " + event.code + "]");
+    }
+  }
+  delete session.switching;
+  clearCLIBusy(id);
+  if (id === activeSession) showCLIChat(id, wasRestoring && type === "started");
+  renderSessions();
+}
+function renderA8Account(signedIn) {
+  lastAccountAmount = undefined;
+  $("accountToolbarLabel").textContent = "积分";
+  renderA8AccountProfile({});
+  const avatar = $("loginButton");
+  avatar.dataset.signedIn = String(signedIn);
+  accountMenu.querySelector('[data-account-action="signIn"]').hidden = signedIn;
+  for (const item of accountMenu.querySelectorAll("[data-signed-in-only]")) item.hidden = !signedIn;
+  if (signedIn) {
+    refreshAccountBalance();
+  } else {
+    closeAccountMenu();
+    if (feedbackPanel.open) feedbackPanel.close();
+    feedbackDraft = undefined;
+    feedbackMessage.value = "";
+    setFeedbackPending(false);
+    setFeedbackStatus("");
+    if ($("accountPanel").open) $("accountPanel").close();
+  }
+}
+let themePreference = "dark";
+const darkMode = window.matchMedia("(prefers-color-scheme: dark)");
+function renderTheme() {
+  document.documentElement.dataset.theme = themePreference === "system"
+    ? (darkMode.matches ? "dark" : "light")
+    : themePreference;
+  renderFiles();
+  for (const option of accountThemes.querySelectorAll("button")) {
+    option.setAttribute("aria-pressed", String(option.dataset.accountAction === themePreference));
+  }
+  for (const session of terminalUI.sessions.values()) session.term.options.theme = a8TerminalTheme();
+  for (const session of cliTerminals.values()) session.term.options.theme = a8TerminalTheme(true);
+}
+darkMode.addEventListener("change", () => {
+  if (themePreference === "system") renderTheme();
+});
+function renderA8AccountProfile(event) {
+  const panel = $("accountPanel");
+  accountBalancePending = !!event.loading;
+  if (event.amount !== undefined) {
+    lastAccountAmount = event.toolbarAmount ?? event.amount;
+    $("accountToolbarLabel").textContent = event.toolbarLabel ?? "积分";
+  }
+  accountToolbarBalance.textContent = event.error ? "查询失败" :
+    lastAccountAmount ?? (event.loading ? "查询中…" : "—");
+  accountToolbarBalance.title = event.error ?? lastAccountAmount ?? "";
+  accountToolbarBalance.dataset.error = String(!!event.error);
+  accountToolbarBalance.dataset.state = event.loading && lastAccountAmount === undefined ? "loading" : "";
+  $("accountName").textContent = event.name ?? "";
+  $("accountBalance").textContent = event.amount ?? "—";
+  $("accountRefresh").disabled = !!event.loading;
+  const status = $("accountStatus");
+  status.dataset.error = String(!!event.error);
+  status.textContent = event.loading ? "正在查询额度…" : event.error ?? "";
+  if (event.open && !panel.open) panel.showModal();
+}
+window.nativeEvent=function(e){if(e.type==="codexHistory"){receiveCodexHistory(e)}else if(e.type==="projectSetup"){projectSetup.receive(e)}else if(e.type==="a8FeedbackOpen"){if(!feedbackPanel.open)feedbackPanel.showModal()}else if(e.type==="a8FeedbackResult"){renderFeedbackResult(e)}else if(e.type==="appTheme"){themePreference=e.theme;renderTheme()}else if(e.type==="a8AccountProfile"){renderA8AccountProfile(e)}else if(e.type==="a8Account"){renderA8Account(e.signedIn)}else if(e.type==="notice"){notice(e.message)}else if(e.type==="commandCatalog"){quickAccess.receive(e.commands)}else if(e.type==="appBuild"){$("buildVersion").textContent="Build "+e.version}else if(e.type==="modelSettings"||e.type==="modelSettingsError"){modelManager.receive(e)}else if(e.type==="providerCatalogSync"){modelManager.receiveAutomaticCatalogSync(e)}else if(e.type==="a8CatalogSync"){modelManager.receiveA8CatalogSync(e.pending)}else if(e.type==="providerModels"){modelManager.receiveCatalog(e)}else if(e.type==="modelConnectionTest"){modelManager.receiveTest(e)}else if(e.type==="git"){sourceControl.receive(e)}else if(e.type==="gitCloneFolder"||e.type==="gitCloneResult"){gitTools.receiveClone(e)}else if(e.type==="cliPlugins"){for(const item of e.items)cliStatus[item.id]=item;renderCLIPlugins();if(root)ensureSelectedCLI()}else if(e.type==="customCLIStatus"){for(const p of cliPlugins.filter(p=>p.executable===e.name))cliStatus[p.id]={id:p.id,path:e.path,installed:!!e.path};renderCLIPlugins();if(root)ensureSelectedCLI()}else if(e.type==="cliPluginInstalling"){cliInstalling.add(e.id);renderPluginPage()}else if(e.type==="cliPluginInstallFinished"){cliInstalling.delete(e.id);renderPluginPage();notice(e.success?"CLI 插件安装完成":"CLI 插件安装失败，请检查网络或 npm")}else if(e.type==="projects"){projects=e.items;if(e.selected)setProject(e.selected);renderProjects();if(!root)renderWelcomeProjects()}else if(e.type==="openResource"&&e.project===root){navigateToFile(e.path)}else if(e.type==="files"&&e.project===root){files=e.items;sourceControl.refreshOpenFiles();renderFiles();quickAccess.refreshFiles();sourceControl.refresh()}else if(e.type==="file"&&e.project===root&&e.path===current){imageData="";$("tab").textContent=e.path;$("editor").disabled=false;$("editor").value=e.content;configureEditor(kindFor(e.path));renderTabs();if(pendingJump?.path===e.path){const jump=pendingJump;pendingJump=null;showPosition(jump.path,jump.line,jump.column)}else{const saved=tabPositions.get(e.path);if(saved){$("editor").setSelectionRange(saved.start,saved.start);$("editor").scrollTop=saved.scroll}}renderFiles()}else if(e.type==="image"&&e.project===root&&e.path===current){pendingJump=null;imageData=e.dataURL;$("tab").textContent=e.path;$("editor").disabled=true;$("editor").value="";configureEditor("image");renderTabs();renderFiles()}else if(e.type==="fileUnavailable"&&e.project===root&&e.path===current){if(pendingJump?.path===current)pendingJump=null;$("editor").disabled=true;$("editor").value="";imageData="";configureEditor("unavailable",e.message);renderTabs();renderFiles()}else if(e.type==="definition"&&e.project===root&&e.source===current){navigateToFile(e.path,e.line,e.column)}else if(e.type==="searchResults"&&e.project===root&&e.query===$("projectSearchText").value.trim()){renderProjectSearch(e.items)}else if(e.type==="fileCreated"&&e.project===root){$("search").value="";showFileTree();openFile(e.path);bridge("listFiles",{project:root})}else if(e.type==="folderCreated"&&e.project===root){for(let path=e.path;path;){expandedFolders.add(path);const slash=path.lastIndexOf("/");path=slash>=0?path.slice(0,slash):""}$("search").value="";showFileTree();bridge("listFiles",{project:root})}else if(e.type==="renamed"){applyRename(e.path,e.newPath);bridge("listFiles",{project:root})}else if(e.type==="pasted"&&e.project===root){for(const m of e.moves)applyRename(m.path,m.newPath);bridge("listFiles",{project:root})}else if(e.type==="saved"){ $("status").textContent="已保存 · "+e.path;sourceControl.refresh() }else if(e.type==="deleted"){const inside=p=>p===e.path||p.startsWith(e.path+"/");navigationHistory=navigationHistory.filter(location=>!inside(location.path));forwardHistory=forwardHistory.filter(location=>!inside(location.path));for(const p of openedTabs.filter(inside))closeTab(p,false);renderTabs();bridge("listFiles",{project:root})}else if(["startFailed","started","modelSwitchFailed","processInputFailed","output","exit"].includes(e.type)){receiveCLIEvent(e)}else if(e.type==="terminalStarted"){terminalUI.started(e.id)}else if(e.type==="terminalBytes"){terminalUI.write(e.id,e.data)}else if(e.type==="terminalExit"){terminalUI.exit(e.id,e.code)}else if(e.type==="error")notice(e.message)};
+function activateRail(id){document.querySelectorAll(".rail button").forEach(b=>b.classList.toggle("active",b.id===id))}
+$("projectTrigger").onclick=()=>$("projectMenu").classList.contains("is-hidden")?openProjectMenu():closeProjectMenu();$("projectTrigger").onkeydown=e=>{if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();openProjectMenu(true)}};$("projectMenu").onclick=e=>{const option=e.target.closest("[data-project-path]");if(option){closeProjectMenu(true);bridge("openSavedProject",{path:option.dataset.projectPath});return}const action=projectEntryAction(e.target);if(action){closeProjectMenu(true);window.menuAction(action)}};$("projectMenu").onkeydown=e=>{const items=[...$("projectMenu").querySelectorAll("button")],index=items.indexOf(document.activeElement);if(e.key==="Escape"){e.preventDefault();closeProjectMenu(true)}else if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();items[(index+(e.key==="ArrowDown"?1:-1)+items.length)%items.length]?.focus()}else if(e.key==="Home"||e.key==="End"){e.preventDefault();items[e.key==="Home"?0:items.length-1]?.focus()}else if(e.key==="Tab")closeProjectMenu()};document.addEventListener("click",e=>{if(!$("projectSwitcher").contains(e.target))closeProjectMenu()});$("search").onclick=$("search").onfocus=()=>{if(!root)showProjectHint("search")};$("search").oninput=()=>{if(!root){$("search").value="";return showProjectHint("search")}renderFiles()};$("focusSearch").onclick=showProjectSearch;$("focusTerminal").onclick=()=>{modelManager.close();sourceControl.closeDiff();hidePluginPage();activateRail("focusTerminal");terminalUI.showOrCreate(root);if(!root)showProjectHint("focusTerminal")};$("showFiles").onclick=()=>{$("search").value="";showFileTree(true);renderFiles()};
+$("projectSearchText").oninput=e=>{clearTimeout(searchTimer);const query=e.target.value.trim();if(!query){$("projectSearchResults").innerHTML='<div class="empty">输入文字搜索整个项目</div>';return}$("projectSearchResults").innerHTML='<div class="empty">正在搜索…</div>';searchTimer=setTimeout(()=>bridge("searchProject",{project:root,query}),180)};$("projectSearchResults").onclick=e=>{const result=e.target.closest("[data-result]");if(!result)return;navigateToFile(result.dataset.result,Number(result.dataset.line),Number(result.dataset.column))};
+$("openTabs").onclick=e=>{const close=e.target.closest("[data-close]");if(close){e.stopPropagation();closeTab(close.dataset.close);return}const tab=e.target.closest("[data-tab]");if(tab)navigateToFile(tab.dataset.tab)};$("backNav").onclick=goBack;$("forwardNav").onclick=goForward;
+$("findText").oninput=updateFindCount;$("findText").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();findNext(e.shiftKey?-1:1)}if(e.key==="Escape")$("findBar").classList.add("is-hidden")};$("findNext").onclick=()=>findNext(1);$("findPrev").onclick=()=>findNext(-1);$("findClose").onclick=()=>$("findBar").classList.add("is-hidden");$("replaceOne").onclick=()=>{const area=$("editor"),needle=$("findText").value;if(!needle)return;if(area.value.slice(area.selectionStart,area.selectionEnd).toLowerCase()!==needle.toLowerCase())findNext(1);if(area.value.slice(area.selectionStart,area.selectionEnd).toLowerCase()===needle.toLowerCase()){area.setRangeText($("replaceText").value,area.selectionStart,area.selectionEnd,"end");area.dispatchEvent(new Event("input",{bubbles:true}));updateFindCount()}};
+$("editor").onmouseup=e=>{if(e.button===0&&primaryModifier(e)&&!e.altKey)goToDefinition()};$("editor").onmousemove=e=>{$("editorFrame").classList.toggle("definition-hover",primaryModifier(e));$("editor").title=""};$("editor").onmouseleave=()=>$("editorFrame").classList.remove("definition-hover");
+$("editView").onclick=()=>selectView("edit");$("previewView").onclick=()=>selectView("preview");$("editor").onscroll=()=>{$("syntax").scrollTop=$("editor").scrollTop;$("syntax").scrollLeft=$("editor").scrollLeft};
+$("editor").onkeydown=e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing||(e.key!=="Tab"&&e.key!=="Enter"))return;const area=e.currentTarget,pos=area.selectionStart,end=area.selectionEnd,text=area.value,line=text.slice(0,pos).split("\n").at(-1),lang=A8Languages.detect(current,text),width=lang.indent;let insert;if(e.key==="Tab"){if(e.shiftKey){e.preventDefault();editLines("outdentLines");return}if(pos!==end){e.preventDefault();editLines("indentLines");return}insert=" ".repeat(width-(line.length%width))}else{const lead=line.match(/^\s*/)[0];const extra=lang.id==="python"?/[^#]:\s*$/.test(line):/[{[(]\s*$/.test(line);insert="\n"+lead+(extra?" ".repeat(width):"")}e.preventDefault();area.setRangeText(insert,pos,end,"end");area.dispatchEvent(new Event("input",{bubbles:true}))};
+function renderWelcomeProjects() {
+  $("welcomeProjects").classList.toggle("is-hidden", !projects.length);
+  $("welcomeProjectList").innerHTML = projects.map(path => (
+    '<button type="button" class="project-option" data-project-path="' + escape(path) + '" title="' + escape(path) + '">' +
+      '<span class="project-option-name">' + escape(directoryLabel(path)) + '</span>' +
+      '<span class="project-option-path">' + escape(path) + '</span>' +
+    '</button>'
+  )).join("");
+}
+$("welcome").onclick = event => {
+  const action = projectEntryAction(event.target);
+  if (action) return window.menuAction(action);
+  const project = event.target.closest("[data-project-path]");
+  if (project) bridge("openSavedProject", { path: project.dataset.projectPath });
+};
+$("welcomeClone").onclick = () => window.menuAction("gitClone");
+
+$("files").onclick=e=>{const action=projectEntryAction(e.target);if(action)return window.menuAction(action);const row=e.target.closest(".tree-row");(row||$("files")).focus({preventScroll:true});const path=row?.dataset.folder;if(path!==undefined){expandedFolders.has(path)?expandedFolders.delete(path):expandedFolders.add(path);renderFiles()}else if(row)navigateToFile(row.dataset.file)};$("editor").oninput=()=>{clearTimeout(saveTimer);const path=current,project=root,content=$("editor").value;pendingSave={project,path,content};saveTimer=setTimeout(flushPendingSave,400);renderFileInfo(true);renderSyntax();if(viewMode==="preview")renderPreview()};
+function applyRename(o,n){const m=p=>p===o?n:p.startsWith(o+"/")?n+p.slice(o.length):p,moved=current&&m(current)!==current;if(moved){current=m(current);$("tab").textContent=current}openedTabs=openedTabs.map(m);editorRecency=editorRecency.map(m);for(const l of [...navigationHistory,...forwardHistory])l.path=m(l.path);const open=[...expandedFolders].map(m);expandedFolders.clear();open.forEach(p=>expandedFolders.add(p));renderTabs();if(moved)openFile(current)}
+const fileMenu=document.createElement("div");fileMenu.id="fileContextMenu";fileMenu.className="git-menu is-hidden";fileMenu.setAttribute("role","menu");document.body.append(fileMenu);
+let fileMenuActions=[];
+const parentDir=p=>p.includes("/")?p.slice(0,p.lastIndexOf("/")):"",baseName=p=>p.slice(p.lastIndexOf("/")+1),joinPath=(d,n)=>d?d+"/"+n:n;
+function closeFileMenu(){fileMenu.classList.add("is-hidden")}
+function guardProject(){if(sourceControl.switching){notice("Git 正在更新工作区");return false}if(!root){showProjectHint("showFiles");return false}return true}
+async function askNewEntry(dir,kind){if(!guardProject())return;const name=(await askText(kind==="file"?"新文件名":"新文件夹名"))?.trim();if(!name)return;bridge(kind==="file"?"createFile":"createFolder",{project:root,path:joinPath(dir,name)});if(dir)expandedFolders.add(dir)}
+async function renameEntry(path,isFolder){if(!guardProject())return;const name=(await askText(isFolder?"重命名文件夹":"重命名文件",baseName(path)))?.trim();if(!name||name===baseName(path))return;if(name.includes("/"))return notice("名称不能包含 /");flushPendingSave();bridge("renameFile",{project:root,path,newPath:joinPath(parentDir(path),name)})}
+function deleteEntry(path,isFolder){if(!guardProject())return;if(confirm("将 "+path+(isFolder?"（含全部内容）":"")+" 移到废纸篓？")){flushPendingSave();bridge("deleteFile",{project:root,path})}}
+function openTerminalAt(dir){if(!guardProject())return;hidePluginPage();terminalUI.add(root,undefined,dir)}
+function copyEntry(path,mode){if(guardProject())bridge("copyItems",{project:root,path,mode})}
+function pasteInto(dir){if(!guardProject())return;flushPendingSave();if(dir)expandedFolders.add(dir);bridge("pasteItems",{project:root,target:dir})}
+function copyPathText(path,relative){bridge("copyText",{text:relative?path:absoluteProjectPath(root,path)});notice(relative?"已复制相对路径":"已复制路径")}
+function showFileMenu(x,y,path,isFolder){
+ const isRoot=path==="",dir=isRoot||isFolder?path:parentDir(path),entries=[];
+ if(isRoot||isFolder)entries.push(["新建文件…",()=>askNewEntry(dir,"file")],["新建文件夹…",()=>askNewEntry(dir,"folder")],"-");
+ else entries.push(["打开",()=>navigateToFile(path),false,"⌘↓"],"-");
+ entries.push([windowsHost?"在文件资源管理器中显示":"在 Finder 中显示",()=>bridge("revealInFinder",{project:root,path}),false,"⌥⌘R"],["在集成终端中打开",()=>openTerminalAt(dir)],"-");
+ if(!isRoot)entries.push(["剪切",()=>copyEntry(path,"cut"),false,windowsHost?"Ctrl+X":"⌘X"],["复制",()=>copyEntry(path,"copy"),false,windowsHost?"Ctrl+C":"⌘C"]);
+ entries.push(["粘贴",()=>pasteInto(dir),false,windowsHost?"Ctrl+V":"⌘V"],"-",["复制路径",()=>copyPathText(path,false),false,"⌥⌘C"]);
+ if(!isRoot)entries.push(["复制相对路径",()=>copyPathText(path,true),false,"⌥⇧⌘C"],"-",["重命名…",()=>renameEntry(path,isFolder),false,"F2"],["删除…",()=>deleteEntry(path,isFolder),false,"⌘⌫"]);
+ fileMenuActions=[];fileMenu.innerHTML=entries.map(e=>{if(e==="-")return '<div class="git-menu-separator"></div>';fileMenuActions.push(e[1]);return '<button type="button" class="git-menu-item" role="menuitem" data-i="'+(fileMenuActions.length-1)+'"'+(e[2]?" disabled":"")+'><span>'+escape(e[0])+'</span>'+(e[3]?'<span class="menu-hint">'+e[3]+'</span>':"")+'</button>'}).join("").replace(/<div class="git-menu-separator"><\/div>(?=<div class="git-menu-separator">|$)/g,"");
+ fileMenu.classList.remove("is-hidden");fileMenu.style.width="236px";
+ const r=fileMenu.getBoundingClientRect();fileMenu.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+"px";fileMenu.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+"px";
+}
+$("files").addEventListener("contextmenu",e=>{e.preventDefault();if(!root)return;const row=e.target.closest("[data-folder],[data-file]");(row||$("files")).focus({preventScroll:true});const folder=row?.dataset.folder;showFileMenu(e.clientX,e.clientY,row?(folder??row.dataset.file):"",folder!==undefined)});
+fileMenu.addEventListener("mousedown",e=>e.preventDefault());
+fileMenu.addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(!b||b.disabled)return;closeFileMenu();fileMenuActions[+b.dataset.i]()});
+fileMenu.addEventListener("keydown",e=>{const items=[...fileMenu.querySelectorAll("button:not(:disabled)")],i=items.indexOf(document.activeElement);if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();items[(i+(e.key==="ArrowDown"?1:-1)+items.length)%items.length]?.focus()}});
+document.addEventListener("mousedown",e=>{if(!fileMenu.contains(e.target))closeFileMenu()});document.addEventListener("keydown",e=>{if(e.key==="Escape")closeFileMenu()});window.addEventListener("blur",closeFileMenu);window.addEventListener("resize",closeFileMenu);$("files").addEventListener("scroll",closeFileMenu);
+$("files").tabIndex=-1;
+$("files").addEventListener("mousedown",e=>{if(e.button===2&&!e.target.closest(".tree-row"))return;(e.target.closest(".tree-row")||$("files")).focus({preventScroll:true})});
+const rowKey=r=>r.dataset.folder!==undefined?r.dataset.folder:r.dataset.file;
+$("files").addEventListener("keydown",e=>{
+ if(e.isComposing||!root||e.defaultPrevented)return;
+ const rows=[...$("files").querySelectorAll(".tree-row")],row=e.target.closest?.(".tree-row"),i=row?rows.indexOf(row):-1;
+ const path=row?rowKey(row):"",isFolder=row?.dataset.folder!==undefined,dir=!row||isFolder?path:parentDir(path);
+ const k=e.key,cmd=primaryModifier(e),alt=e.altKey,shift=e.shiftKey,plain=!e.metaKey&&!e.ctrlKey&&!alt&&!shift,cmdOnly=cmd&&!alt&&!shift;
+ const focusRow=r=>r?.focus({preventScroll:false});
+ let used=true;
+ if(plain&&k==="ArrowDown")focusRow(rows[i<0?0:Math.min(rows.length-1,i+1)]);
+ else if(plain&&k==="ArrowUp")focusRow(rows[i<0?0:Math.max(0,i-1)]);
+ else if(plain&&k==="Home")focusRow(rows[0]);
+ else if(plain&&k==="End")focusRow(rows.at(-1));
+ else if(plain&&k==="ArrowRight"&&isFolder){if(!expandedFolders.has(path)){expandedFolders.add(path);renderFiles()}else focusRow(rows[i+1])}
+ else if(plain&&k==="ArrowLeft"&&row){if(isFolder&&expandedFolders.has(path)){expandedFolders.delete(path);renderFiles()}else focusRow(rows.find(r=>r.dataset.folder!==undefined&&r.dataset.folder===parentDir(path)))}
+ else if(row&&((plain&&(k==="Enter"||k==="F2"))))renameEntry(path,isFolder);
+ else if(row&&cmdOnly&&k==="ArrowDown"){if(isFolder){expandedFolders.has(path)?expandedFolders.delete(path):expandedFolders.add(path);renderFiles()}else navigateToFile(path)}
+ else if(row&&((plain&&k==="Delete")||(cmdOnly&&k==="Backspace")))deleteEntry(path,isFolder);
+ else if(row&&cmdOnly&&e.code==="KeyX")copyEntry(path,"cut");
+ else if(row&&cmdOnly&&e.code==="KeyC")copyEntry(path,"copy");
+ else if(cmdOnly&&e.code==="KeyV")pasteInto(dir);
+ else if(cmd&&alt&&!shift&&e.code==="KeyR")bridge("revealInFinder",{project:root,path});
+ else if(cmd&&alt&&e.code==="KeyC")copyPathText(path,shift);
+ else used=false;
+ if(used)e.preventDefault();
+});
+window.workbenchEdit=function(action){
+ if(action==="copy"){
+   const focused=document.activeElement;
+   const terminal=[...cliTerminals.values(),...terminalUI.sessions.values()].find(item=>item.element.contains(focused));
+   const text=terminal?.term.getSelection();
+   if(text){
+     bridge("copyText",{text});
+     return true;
+   }
+ }
+ const files=$("files");if(!root||!files.contains(document.activeElement)&&document.activeElement!==files)return false;
+ const row=document.activeElement.closest?.(".tree-row"),path=row?rowKey(row):"",isFolder=row?.dataset.folder!==undefined;
+ if(action==="paste"){pasteInto(!row||isFolder?path:parentDir(path));return true}
+ if(!row)return false;
+ if(action==="cut"||action==="copy"){copyEntry(path,action);return true}
+ return false;
+};
+let dragPaths=null,dropTimer=0,dropDir=null;
+const entryType="application/x-a8-entry";
+function clearDrop(){clearTimeout(dropTimer);dropTimer=0;dropDir=null;$("files").classList.remove("drop-root");$("files").querySelectorAll(".drop-target").forEach(n=>n.classList.remove("drop-target"))}
+function dropDirFor(e){const row=e.target.closest?.(".tree-row");return row?(row.dataset.folder!==undefined?row.dataset.folder:parentDir(row.dataset.file)):""}
+function dropAllowed(dir,copy){return !!dragPaths&&dragPaths.every(p=>dir!==p&&!dir.startsWith(p+"/")&&(copy||parentDir(p)!==dir))}
+function dragHover(e){
+ if(!dragPaths||!e.dataTransfer?.types.includes(entryType))return;
+ const dir=dropDirFor(e),copy=e.altKey;
+ if(!dropAllowed(dir,copy)){clearDrop();return}
+ e.preventDefault();e.dataTransfer.dropEffect=copy?"copy":"move";
+ if(dropDir===dir)return;
+ clearDrop();dropDir=dir;
+ const target=dir&&[...$("files").querySelectorAll("[data-folder]")].find(r=>r.dataset.folder===dir);
+ if(target){target.classList.add("drop-target");if(!expandedFolders.has(dir))dropTimer=setTimeout(()=>{expandedFolders.add(dir);renderFiles()},700)}else $("files").classList.add("drop-root");
+}
+$("files").addEventListener("dragstart",e=>{const row=e.target.closest?.(".tree-row");if(!row||!root||sourceControl.switching||$("search").value.trim()){e.preventDefault();return}dragPaths=[rowKey(row)];e.dataTransfer.setData(entryType,dragPaths[0]);e.dataTransfer.setData("text/plain",dragPaths[0]);e.dataTransfer.effectAllowed="copyMove"});
+$("files").addEventListener("dragenter",dragHover);
+$("files").addEventListener("dragover",dragHover);
+$("files").addEventListener("dragleave",e=>{if(!$("files").contains(e.relatedTarget))clearDrop()});
+$("files").addEventListener("drop",e=>{
+ if(!dragPaths)return;
+ const dir=dropDirFor(e),copy=e.altKey,paths=dragPaths;
+ clearDrop();dragPaths=null;e.preventDefault();
+ if(!paths.every(p=>dir!==p&&!dir.startsWith(p+"/")&&(copy||parentDir(p)!==dir)))return;
+ flushPendingSave();bridge("pasteItems",{project:root,mode:copy?"copy":"cut",paths,target:dir});if(dir)expandedFolders.add(dir);
+});
+document.addEventListener("dragend",()=>{dragPaths=null;clearDrop()});document.addEventListener("drop",()=>{dragPaths=null;clearDrop()});
+$("newFile").onclick=async()=>{if(sourceControl.switching)return notice("Git 正在更新工作区");if(!root)return showProjectHint("newFile");const path=(await askText("新文件相对路径，例如 src/index.ts"))?.trim();if(path)bridge("createFile",{project:root,path})};
+$("newFolder").onclick=async()=>{if(sourceControl.switching)return notice("Git 正在更新工作区");if(!root)return showProjectHint("newFolder");const path=(await askText("新文件夹相对路径，例如 src/components"))?.trim();if(path)bridge("createFolder",{project:root,path})};
+$("refreshFiles").onclick=()=>{
+ if(!root)return showProjectHint("refreshFiles");
+ if(sourceControl.switching)return notice("Git 正在更新工作区");
+ flushPendingSave();
+ bridge("listFiles",{project:root});
+};
+$("toggleFolders").onclick=()=>{
+ if(!root)return showProjectHint("toggleFolders");
+ const tree=buildFileTree(),shouldExpand=!hasOpenFolder(tree);
+ expandedFolders.clear();
+ if(shouldExpand){
+  const pending=[...tree.dirs.values()];
+  while(pending.length){
+   const folder=pending.pop();
+   expandedFolders.add(folder.path);
+   pending.push(...folder.dirs.values());
+  }
+ }
+ $("search").value="";
+ renderFiles();
+};
+async function renameCurrentFile(){if(sourceControl.switching)return notice("Git 正在更新工作区");if(!root)return showProjectHint("showFiles");if(!current)return notice("请先打开文件");const path=await askText("重命名文件",current);if(path&&path!==current){flushPendingSave();bridge("renameFile",{project:root,path:current,newPath:path})}}
+function deleteCurrentFile(){if(sourceControl.switching)return notice("Git 正在更新工作区");if(!root)return showProjectHint("showFiles");if(current&&confirm("将 "+current+" 移到废纸篓？")){flushPendingSave();bridge("deleteFile",{project:root,path:current})}}
+
+function toggleChat(){const hidden=$("body").classList.toggle("chat-hidden");syncExplorerForChat();if(!hidden)cliTerminals.get(activeSession)?.term.focus();terminalUI.fitAll()}
+function openAIChat(){$("body").classList.remove("chat-hidden");syncExplorerForChat();cliTerminals.get(activeSession)?.term.focus();terminalUI.fitAll()}
+function openInlineAI(){selectView("edit");$("inlineAI").classList.remove("is-hidden");$("emptyEditor").classList.add("is-hidden");$("inlineAIPrompt").focus()}
+function closeInlineAI(){$("inlineAI").classList.add("is-hidden");$("emptyEditor").classList.toggle("is-hidden",!!current)}
+function sendInlineAI(){const task=$("inlineAIPrompt").value.trim();if(!task)return;if(!root)return showProjectHint("sendInlineAI");if(busy[activeSession]||isCLIWorking(sessions.find(session=>session.id===activeSession)))return notice("当前 AI 会话正在处理，请稍后重试");flushPendingSave();const area=$("editor"),selected=current?area.value.slice(area.selectionStart,area.selectionEnd).trim():"",context=current?"请在项目中编辑文件 "+current+"，完成以下编码任务：\n":"请在当前项目中完成以下编码任务，可按需创建文件：\n";const message=context+task+(selected?"\n\n当前选中的代码：\n```\n"+selected.slice(0,4000)+"\n```":"");if(!sendText(message))return;$("inlineAIPrompt").value="";closeInlineAI();openAIChat()}
+$("hideChat").onclick=()=>{$("body").classList.add("chat-hidden");syncExplorerForChat()};$("emptyChat").onclick=openAIChat;$("emptyInlineAI").onclick=openInlineAI;$("closeInlineAI").onclick=closeInlineAI;$("sendInlineAI").onclick=sendInlineAI;$("inlineAIPrompt").onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();closeInlineAI()}else if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendInlineAI()}};
+const closeSessionDialog = $("closeSessionDialog");
+$("cancelSessionClose").onclick = () => closeSessionDialog.close();
+$("confirmSessionClose").onclick = () => {
+  const id = closeSessionDialog.dataset.sessionId;
+  closeSessionDialog.close();
+  closeCLISession(id);
+};
+$("newSession").onclick = () => startCLI();
+const codexHistoryDialog = $("codexHistoryDialog");
+const codexHistoryList = $("codexHistoryList");
+const codexHistoryConfirm = $("confirmCodexHistory");
+let codexHistoryRequest = 0;
+let codexHistoryProject = "";
+let codexHistoryRows = [];
+$("codexHistoryButton").onclick = () => {
+  if (!root) return showProjectHint("codexHistoryButton");
+  if (codexHistoryDialog.open) return;
+  const problem = modelManager.problem("codex");
+  if (problem) return notice(problem);
+  codexHistoryProject = root;
+  codexHistoryRows = [];
+  codexHistoryList.replaceChildren();
+  codexHistoryConfirm.disabled = true;
+  $("codexHistoryStatus").textContent = "正在读取当前项目的 Codex 历史…";
+  codexHistoryDialog.showModal();
+  bridge("codexHistory", { project: root, request: ++codexHistoryRequest });
+};
+function receiveCodexHistory(event) {
+  if (!codexHistoryDialog.open || event.request !== codexHistoryRequest || codexHistoryProject !== root) return;
+  codexHistoryRows = event.rows || [];
+  for (const row of codexHistoryRows) {
+    const provider = row.provider === "a8ide" ? "IDE 模型" : row.provider;
+    codexHistoryList.add(new Option(row.title + " · " + provider));
+  }
+  const hasRows = codexHistoryRows.length > 0;
+  codexHistoryConfirm.disabled = !hasRows;
+  $("codexHistoryStatus").textContent = event.error || (event.partial ? "部分 Codex 存档读取失败。" :
+    hasRows ? "使用当前模型恢复选中的会话。" : "当前项目没有可恢复的 Codex 会话。");
+  if (hasRows) {
+    codexHistoryList.selectedIndex = 0;
+    codexHistoryList.focus();
+  }
+}
+$("cancelCodexHistory").onclick = () => codexHistoryDialog.close();
+codexHistoryConfirm.onclick = () => {
+  const row = codexHistoryRows[codexHistoryList.selectedIndex];
+  const plugin = selectedPlugin();
+  if (!row || codexHistoryProject !== root || plugin.id !== "codex") return;
+  codexHistoryDialog.close();
+  startCLI(plugin, null, { id: row.id, loginShell: row.loginShell });
+};
+codexHistoryList.onkeydown = event => {
+  if (event.key !== "Enter") return;
+  event.preventDefault();
+  codexHistoryConfirm.click();
+};
+$("sessions").onclick = event => {
+  const close = event.target.closest("[data-close-session]");
+  if (close) {
+    const session = sessions.find(item => item.id === close.dataset.closeSession);
+    if (!session || closeSessionDialog.open) return;
+    closeSessionDialog.dataset.sessionId = session.id;
+    $("closeSessionTitle").textContent = "关闭「" + session.name + "」？";
+    closeSessionDialog.showModal();
+    return;
+  }
+  const tab = event.target.closest("[data-session]");
+  if (!tab) return;
+  const session = sessions.find(item => item.id === tab.dataset.session);
+  if (!session) return;
+  activeSession = session.id;
+  cliSelection = session.cli;
+  $("cli").value = cliSelection;
+  localStorage.setItem("a8-selected-cli", cliSelection);
+  modelManager.renderChooser();
+  renderSessions();
+  showCLIChat(session.id);
+};
+
+function toggleComment(){if(!current||$("editor").disabled)return;const area=$("editor"),lang=A8Languages.detect(current,area.value).id,begin=area.value.lastIndexOf("\n",area.selectionStart-1)+1,endLine=area.value.indexOf("\n",area.selectionEnd),end=endLine<0?area.value.length:endLine,old=area.value.slice(begin,end);let replacement;if(lang==="html"||lang==="xml"||lang==="css"){const open=lang==="css"?"/*":"<!--",close=lang==="css"?"*/":"-->";replacement=old.startsWith(open)&&old.endsWith(close)?old.slice(open.length,-close.length):open+old+close}else{const prefix=["python","shell","yaml","toml","ruby","dockerfile","makefile","ini"].includes(lang)?"#":"//",lines=old.split("\n"),remove=lines.every(line=>!line.trim()||line.trimStart().startsWith(prefix));replacement=lines.map(line=>{if(!line.trim())return line;const indent=line.match(/^\s*/)[0],body=line.slice(indent.length);return indent+(remove?body.slice(prefix.length).replace(/^ /,""):prefix+" "+body)}).join("\n")}area.setRangeText(replacement,begin,end,"select");area.dispatchEvent(new Event("input",{bubbles:true}));area.focus()}
+function selectCurrentLine(){if(!current)return;const area=$("editor"),begin=area.value.lastIndexOf("\n",area.selectionStart-1)+1,next=area.value.indexOf("\n",area.selectionEnd),end=next<0?area.value.length:next;area.focus();area.setSelectionRange(begin,end)}
+function editLines(action) {
+  const editor = $("editor");
+  if (editor.disabled || viewMode !== "edit") return;
+  const text = editor.value, start = editor.selectionStart, end = editor.selectionEnd;
+  const first = start === 0 ? 0 : text.lastIndexOf("\n", start - 1) + 1;
+  const endOfSelection = end > start && text[end - 1] === "\n" ? end - 1 : end;
+  const newline = text.indexOf("\n", endOfSelection);
+  const last = newline < 0 ? text.length : newline;
+  const lines = text.slice(first, last);
+  let from, to, replacement, nextStart = start, nextEnd = end;
+  switch (action) {
+    case "indentLines":
+    case "outdentLines": {
+      from = first;
+      to = last;
+      const width = A8Languages.detect(current, text).indent;
+      let lineStart = first;
+      replacement = lines.split("\n").map(line => {
+        const indent = action === "indentLines" ? " ".repeat(width) : "";
+        const removed = action === "outdentLines" ?
+          (line.match(/^\t|^ +/)?.[0].slice(0, width).length ?? 0) : 0;
+        if (start >= lineStart) nextStart += indent.length - Math.min(removed, start - lineStart);
+        if (end >= lineStart) nextEnd += indent.length - Math.min(removed, end - lineStart);
+        lineStart += line.length + 1;
+        return indent + line.slice(removed);
+      }).join("\n");
+      if (replacement === lines) return;
+      break;
+    }
+    case "moveLineUp": {
+      if (!first) return;
+      const boundary = first > 1 ? text.lastIndexOf("\n", first - 2) + 1 : 0;
+      from = boundary;
+      to = last;
+      replacement = lines + "\n" + text.slice(boundary, first - 1);
+      nextStart -= first - boundary;
+      nextEnd -= first - boundary;
+      break;
+    }
+    case "moveLineDown": {
+      if (last === text.length) return;
+      const boundary = text.indexOf("\n", last + 1);
+      from = first;
+      to = boundary < 0 ? text.length : boundary;
+      replacement = text.slice(last + 1, to) + "\n" + lines;
+      nextStart += to - last;
+      nextEnd += to - last;
+      break;
+    }
+    case "copyLineUp":
+      from = to = first;
+      replacement = lines + "\n";
+      break;
+    case "copyLineDown":
+      from = to = last;
+      replacement = "\n" + lines;
+      nextStart += replacement.length;
+      nextEnd += replacement.length;
+      break;
+    case "deleteLine":
+      from = last === text.length && first > 0 ? first - 1 : first;
+      to = last < text.length ? last + 1 : last;
+      replacement = "";
+      nextStart = nextEnd = from;
+      break;
+    default: return;
+  }
+  editor.focus();
+  editor.setSelectionRange(from, to);
+  const applied = replacement ? document.execCommand("insertText", false, replacement) :
+    document.execCommand("delete");
+  if (!applied) {
+    editor.setRangeText(replacement, from, to, "end");
+    editor.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  editor.setSelectionRange(nextStart, nextEnd);
+}
+function switchEditor(direction) {
+  const recent = editorRecency.filter(path => path !== current && openedTabs.includes(path));
+  navigateToFile(direction > 0 ? recent[0] : recent.at(-1));
+}
+function runActiveFile(){if(!current||!root)return notice("请先打开文件");flushPendingSave();const ext=current.split(".").pop().toLowerCase();if(["html","htm","md","markdown","svg"].includes(ext)){selectView("preview");return}if(windowsHost){terminalUI.runFile(root,current);return}const runner={py:"python3",pyw:"python3",go:"go run",js:"node",mjs:"node",cjs:"node",ts:"npx --no-install tsx",tsx:"npx --no-install tsx",sh:"zsh",bash:"bash",zsh:"zsh",swift:"swift"}[ext];if(!runner)return notice("当前文件类型没有直接运行命令");const quoted="'"+current.replaceAll("'","'\\''")+"'";terminalUI.runCommand(runner+" "+quoted)}
+function projectEntryAction(target){if(target.closest("[data-new-project]"))return "newProject";if(target.closest("[data-add-project]"))return "openProject"}
+window.menuAction=async function(action){switch(action){case "newProject":if(sourceControl.switching)notice("Git 正在更新工作区");else projectSetup.open(root);break;case "newFile":$("newFile").click();break;case "newFileShortcut":if(!document.querySelector("dialog[open]")){if($("chatLog").contains(document.activeElement))window.menuAction("newAISession");else window.menuAction("newFile")}break;case "newFolder":$("newFolder").click();break;case "openProject":bridge("chooseProject");break;case "openResource":if(sourceControl.switching)notice("Git 正在更新工作区");else bridge("openResource",{project:root});break;case "gitClone":gitTools.showClone();break;case "quickOpen":quickAccess.open("files");break;case "commandPalette":quickAccess.open("commands");break;case "shortcuts":quickAccess.open("shortcuts");break;case "save":flushPendingSave();break;case "renameFile":renameCurrentFile();break;case "deleteFile":deleteCurrentFile();break;case "closeEditor":if(current)closeTab(current);break;case "closeAllEditors":closeAllEditors();break;case "reopenEditor":reopenEditor();break;case "find":showFind();break;case "replace":showFind();$("replaceText").focus();break;case "findNext":findNext(1);break;case "findPrevious":findNext(-1);break;case "searchProject":showProjectSearch();break;case "toggleComment":toggleComment();break;case "selectLine":selectCurrentLine();break;case "moveLineUp":case "moveLineDown":case "copyLineUp":case "copyLineDown":case "deleteLine":case "indentLines":case "outdentLines":editLines(action);break;case "showFiles":showFileTree(true);break;case "toggleSidebar":toggleExplorer();break;case "showSourceControl":$("gitButton").click();break;case "toggleChat":toggleChat();break;case "showPlugins":showPluginPage();break;case "focusChat":openAIChat();break;case "newAISession":openAIChat();$("newSession").click();break;case "inlineAI":openInlineAI();break;case "pickChatModel":if(!$("ideModelSelect").disabled&&!$("ideModelControls").classList.contains("is-hidden")){openAIChat();quickAccess.open("models")}break;case "toggleTerminal":hidePluginPage();terminalUI.toggle(root);break;case "maximizeTerminal":hidePluginPage();terminalUI.maximize();break;case "toggleMarkdownPreview":if(fileKind==="markdown")window.menuAction("togglePreview");break;case "togglePreview":if(!$("previewView").classList.contains("is-hidden"))selectView(viewMode==="edit"?"preview":"edit");break;case "goBack":goBack();break;case "goForward":goForward();break;case "goToDefinition":goToDefinition();break;case "goToLine":if(current){const line=Number(await askText("转到行", "1"));if(Number.isInteger(line)&&line>0)navigateToFile(current,line,1)}break;case "nextEditor":switchEditor(1);break;case "previousEditor":switchEditor(-1);break;case "runFile":hidePluginPage();runActiveFile();break;case "newTerminal":hidePluginPage();terminalUI.show();$("newTerminal").click();break;case "splitTerminal":hidePluginPage();if(!root)terminalUI.show();$("splitTerminal").click();break;case "clearTerminal":terminalUI.clearActive();break;case "killTerminal":terminalUI.kill(terminalUI.active);break}}
+let pendingShortcutChord;
+document.addEventListener("keydown", event => {
+  if (event.defaultPrevented || event.isComposing) return;
+  const key = event.key.toLowerCase();
+  const command = primaryModifier(event);
+  const control = event.ctrlKey && !event.metaKey && !event.altKey;
+  const editing = event.target === $("editor") && !$("editor").disabled && viewMode === "edit";
+  let action;
+  const plainCommand = command && !event.altKey && !event.shiftKey;
+  if (plainCommand && key === "k") {
+    if (!event.repeat) pendingShortcutChord = event.timeStamp;
+    event.preventDefault();
+    return;
+  }
+  const withinChord = pendingShortcutChord !== undefined && event.timeStamp - pendingShortcutChord <= 1500;
+  if (!["meta", "shift", "control", "alt"].includes(key)) pendingShortcutChord = undefined;
+  if (withinChord && plainCommand && (key === "s" || key === "w")) {
+    event.preventDefault();
+    window.menuAction(key === "s" ? "shortcuts" : "closeAllEditors");
+    return;
+  }
+  if (windowsHost && control && (event.code === "Backquote" || key === "`")) {
+    action = event.shiftKey ? "newTerminal" : "toggleTerminal";
+  } else if (windowsHost && control && key === "tab") {
+    action = event.shiftKey ? "previousEditor" : "nextEditor";
+  } else if (windowsHost && control && event.shiftKey && key === "i") {
+    action = "focusChat";
+  } else if (windowsHost && control && event.shiftKey && key === "g") {
+    action = "showSourceControl";
+  } else if (windowsHost && control && !event.shiftKey && key === "g") {
+    action = "goToLine";
+  } else if (windowsHost && !event.ctrlKey && !event.metaKey && !event.altKey && key === "f3") {
+    action = event.shiftKey ? "findPrevious" : "findNext";
+  } else if (windowsHost && control && key === "h") {
+    action = "replace";
+  } else if (windowsHost && event.altKey && !event.ctrlKey && ["arrowleft", "arrowright"].includes(key)) {
+    action = key === "arrowleft" ? "goBack" : "goForward";
+  } else if (command && !event.altKey) {
+    const shortcuts = event.shiftKey
+      ? { p: "commandPalette", f: "searchProject", g: "findPrevious", e: "showFiles",
+          k: "deleteLine", t: "reopenEditor", v: "toggleMarkdownPreview" }
+      : { p: "quickOpen", b: "toggleSidebar", f: "find", g: "findNext", s: "save",
+          w: "closeEditor", n: "newFileShortcut", o: "openResource", i: "inlineAI", l: "selectLine",
+          "/": "toggleComment", "[": "outdentLines", "]": "indentLines" };
+    action = shortcuts[key];
+    if (!event.shiftKey && event.code === "Numpad0") action = "zoomReset";
+  } else if (control) {
+    if (event.code === "Backquote" || key === "`") action = event.shiftKey ? "newTerminal" : "toggleTerminal";
+    else if (key === "tab") action = event.shiftKey ? "previousEditor" : "nextEditor";
+    else if (key === "g") action = event.shiftKey ? "showSourceControl" : "goToLine";
+    else if (event.code === "Minus" || key === "-" || key === "_") action = event.shiftKey ? "goForward" : "goBack";
+  } else if (event.metaKey && event.ctrlKey && !event.altKey && !event.shiftKey && key === "i") {
+    action = "focusChat";
+  } else if (command && event.altKey && !event.shiftKey && key === "f") {
+    action = "replace";
+  } else if (command && event.altKey && !event.shiftKey && (event.code === "Period" || key === ".")) {
+    if (!$("ideModelSelect").disabled && !$("ideModelControls").classList.contains("is-hidden")) action = "pickChatModel";
+  } else if (!event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey) {
+    if (key === "f1") action = "commandPalette";
+    else if (key === "f12") action = "goToDefinition";
+  } else if (editing && event.altKey && !event.metaKey && !event.ctrlKey) {
+    if (key === "arrowup") action = event.shiftKey ? "copyLineUp" : "moveLineUp";
+    if (key === "arrowdown") action = event.shiftKey ? "copyLineDown" : "moveLineDown";
+  }
+  if (!action || (!editing && ["deleteLine", "indentLines", "outdentLines", "toggleComment", "selectLine", "inlineAI", "goToDefinition"].includes(action))) return;
+  if (action === "toggleMarkdownPreview" && fileKind !== "markdown") return;
+  if (document.querySelector("dialog[open]") && !($("quickAccess").open && ["quickOpen", "commandPalette"].includes(action))) return;
+  event.preventDefault();
+  if (action === "zoomReset") bridge("runMenuCommand", { action });
+  else window.menuAction(action);
+});
+renderTabs();
+renderFiles();
+quickAccess.bind();
+if (windowsHost) {
+  windowsHost.onEvent(event => {
+    if (event.type === "prepareClose") {
+      flushPendingSave();
+      bridge("closeReady");
+    } else if (event.type === "menuAction") window.menuAction(event.action);
+    else window.nativeEvent(event);
+  });
+  for (const node of document.querySelectorAll("button[title], [aria-label], kbd")) {
+    for (const attribute of ["title", "aria-label"]) {
+      const value = node.getAttribute(attribute);
+      if (value?.includes("⌘")) node.setAttribute(attribute, value.replaceAll("⌘", "Ctrl+"));
+    }
+    if (node.tagName === "KBD") node.textContent = node.textContent.replaceAll("⌘", "Ctrl+");
+  }
+}
+const bodyPane=$("body"),minimumEditorWidth=250,minimumCompactEditorWidth=220,minimumChatWidth=360;
+const layoutMenu=$("layoutMenu"),layoutButton=$("layoutButton"),terminalPanel=$("terminal");
+const defaultLayout = "explorer-chat-term";
+const terminalHosts = {
+  "default": $("center"),
+  "chat-left": bodyPane,
+  "term-right": $("chat"),
+  "explorer-chat-term": bodyPane,
+};
+function explorerLimit(){const side=parseFloat(getComputedStyle(bodyPane).getPropertyValue("--side"))||220;return bodyPane.clientWidth-12-54-side-6-6-minimumEditorWidth}
+function compactChatLimit(){return Math.max(minimumChatWidth,bodyPane.clientWidth-12-54-6-minimumCompactEditorWidth)}
+function syncExplorerForChat(){if(!root||bodyPane.classList.contains("chat-hidden")||terminalHosts[bodyPane.dataset.layout]===bodyPane){bodyPane.classList.remove("explorer-auto-hidden");return}const width=parseFloat(getComputedStyle(bodyPane).getPropertyValue("--chat"))||360;bodyPane.classList.toggle("explorer-auto-hidden",width>explorerLimit())}
+function revealExplorer(){bodyPane.classList.remove("explorer-hidden");if(!bodyPane.classList.contains("explorer-auto-hidden"))return;const maxSide=Math.max(150,bodyPane.clientWidth-12-54-6-6-minimumEditorWidth-minimumChatWidth),side=parseFloat(getComputedStyle(bodyPane).getPropertyValue("--side"))||220;if(side>maxSide)bodyPane.style.setProperty("--side",maxSide+"px");bodyPane.style.setProperty("--chat",Math.max(minimumChatWidth,explorerLimit())+"px");bodyPane.classList.remove("explorer-auto-hidden")}
+$("closeSidebar").onclick=()=>{bodyPane.classList.add("explorer-hidden");terminalUI.fitAll()};
+function toggleExplorer() {
+  if (bodyPane.classList.contains("explorer-hidden") || bodyPane.classList.contains("explorer-auto-hidden")) {
+    revealExplorer();
+  } else {
+    bodyPane.classList.add("explorer-hidden");
+  }
+  terminalUI.fitAll();
+}
+$("hideEditor").onclick=()=>{bodyPane.classList.add("editor-hidden");terminalUI.fitAll()};
+document.querySelectorAll("[data-resize]").forEach(handle => {
+  let drag;
+  handle.onpointerdown = event => {
+    const chat = $("chat").getBoundingClientRect().width;
+    drag = {
+      x: event.clientX,
+      y: event.clientY,
+      side: bodyPane.querySelector(".sidebar").getBoundingClientRect().width,
+      chat,
+      editorAndChat: $("center").getBoundingClientRect().width + chat,
+      term: terminalPanel.offsetHeight,
+    };
+    handle.setPointerCapture(event.pointerId);
+  };
+  handle.onpointermove = event => {
+    if (!drag || !handle.hasPointerCapture(event.pointerId)) return;
+    const deltaX = event.clientX - drag.x;
+    switch (handle.dataset.resize) {
+      case "side":
+        bodyPane.style.setProperty("--side", Math.max(150, Math.min(400, drag.side + deltaX)) + "px");
+        syncExplorerForChat();
+        break;
+      case "chat":
+        if (bodyPane.dataset.layout === "chat-left") {
+          bodyPane.style.setProperty("--chat-left", Math.max(280, drag.chat + deltaX) + "px");
+        } else if (bodyPane.dataset.layout === "explorer-chat-term") {
+          const available = drag.editorAndChat;
+          const minEditor = Math.min(minimumEditorWidth, available / 3);
+          const minChat = Math.min(minimumChatWidth, available / 3);
+          const width = Math.max(minChat, Math.min(available - minEditor, drag.chat - deltaX));
+          bodyPane.style.setProperty("--stacked-chat", width / (available - width) + "fr");
+        } else {
+          const width = Math.max(minimumChatWidth, Math.min(compactChatLimit(), drag.chat - deltaX));
+          bodyPane.style.setProperty("--chat", width + "px");
+          syncExplorerForChat();
+        }
+        break;
+      case "term": {
+        const height = Math.max(120, Math.min(500, drag.term + drag.y - event.clientY));
+        if (terminalPanel.parentElement === bodyPane) {
+          bodyPane.style.setProperty("--" + bodyPane.dataset.layout + "-height", height + "px");
+        } else {
+          terminalPanel.style.setProperty("--term", height + "px");
+        }
+        terminalUI.fitAll();
+        break;
+      }
+    }
+  };
+  handle.onlostpointercapture = () => {
+    drag = null;
+    terminalUI.fitAll();
+  };
+});
+
+function applyLayout(name, save = true) {
+  if (!Object.hasOwn(terminalHosts, name)) name = defaultLayout;
+  for (const layout of Object.keys(terminalHosts)) {
+    bodyPane.classList.toggle("layout-" + layout, layout === name);
+  }
+  bodyPane.dataset.layout = name;
+  const host = terminalHosts[name];
+  if (terminalPanel.parentElement !== host) host.appendChild(terminalPanel);
+  if (name === "explorer-chat-term" && save) {
+    bodyPane.classList.remove("explorer-hidden", "chat-hidden");
+    terminalPanel.classList.remove("maximized");
+    terminalUI.show();
+  }
+  layoutMenu.querySelectorAll("[data-layout]").forEach(button => {
+    button.setAttribute("aria-checked", String(button.dataset.layout === name));
+  });
+  if (save) {
+    try { localStorage.setItem("a8.layout", name); } catch {}
+  }
+  syncExplorerForChat();
+  terminalUI.fitAll();
+  requestAnimationFrame(() => terminalUI.fitAll());
+}
+function closeLayoutMenu(){layoutMenu.hidden=true;layoutButton.setAttribute("aria-expanded","false")}
+layoutButton.onclick=e=>{e.stopPropagation();const open=layoutMenu.hidden;layoutMenu.hidden=!open;layoutButton.setAttribute("aria-expanded",String(open))};
+layoutMenu.onclick=e=>{const b=e.target.closest("[data-layout]");if(!b)return;applyLayout(b.dataset.layout);closeLayoutMenu()};
+document.addEventListener("mousedown",e=>{if(!$("layoutSwitcher").contains(e.target))closeLayoutMenu()});document.addEventListener("keydown",e=>{if(e.key==="Escape")closeLayoutMenu()});
+let savedLayout;
+try { savedLayout = localStorage.getItem("a8.layout"); } catch {}
+applyLayout(savedLayout, false);
+new ResizeObserver(syncExplorerForChat).observe(bodyPane);syncExplorerForChat();sourceControl.bind();gitTools.bind();modelManager.bind();
+</script></body></html>

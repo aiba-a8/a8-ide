@@ -1,0 +1,15 @@
+# Local configuration and signing material
+.env
+.env.*
+!.env.example
+*.p12
+*.pfx
+*.key
+
+# Generated files
+.DS_Store
+*.dmg
+/macos/build/
+/releases/
+/windows/node_modules/
+/windows/dist/

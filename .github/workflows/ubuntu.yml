@@ -1,0 +1,48 @@
+name: Ubuntu desktop
+
+on:
+  push:
+    branches: [main]
+    paths: ['windows/**', 'macos/**', 'package.sh', 'scripts/ubuntu-smoke.cjs', '.github/workflows/ubuntu.yml']
+  pull_request:
+    paths: ['windows/**', 'macos/**', 'package.sh', 'scripts/ubuntu-smoke.cjs', '.github/workflows/ubuntu.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: windows/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: node --test ../macos/tests/managed-conversation.test.cjs ../macos/tests/model-switch.test.cjs
+      - run: npm run package:ubuntu
+      - name: Install and smoke test the Debian package
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dbus xvfb xauth desktop-file-utils
+          deb=(dist/A8-IDE-Ubuntu-*-amd64.deb)
+          test "$(dpkg-deb -f "${deb[0]}" Architecture)" = amd64
+          test "$(dpkg-deb -f "${deb[0]}" Package)" = a8-ide
+          sudo apt-get install -y "./${deb[0]}"
+          desktop=/usr/share/applications/a8-ide.desktop
+          desktop-file-validate "$desktop"
+          grep -Eq '^Exec=.* %U$' "$desktop"
+          grep -Fx 'MimeType=x-scheme-handler/chat.aiba.a8ide;' "$desktop"
+          dbus-run-session -- xvfb-run -a node ../scripts/ubuntu-smoke.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: A8-IDE-Ubuntu-amd64
+          path: windows/dist/A8-IDE-Ubuntu-*-amd64.deb
+          if-no-files-found: error

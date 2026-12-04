@@ -1,0 +1,43 @@
+name: Windows desktop
+
+on:
+  push:
+    branches: [main]
+    paths: ['windows/**', 'macos/**', '.github/workflows/windows.yml']
+  pull_request:
+    paths: ['windows/**', 'macos/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: windows/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: node --test ../macos/tests/managed-conversation.test.cjs ../macos/tests/model-switch.test.cjs
+      - run: npm run package
+      - name: Verify bundled Windows terminal
+        shell: pwsh
+        run: |
+          $resources = 'dist/win-unpacked/resources'
+          $pty = "$resources/app.asar.unpacked/node_modules/@lydell/node-pty-win32-x64/prebuilds/win32-x64"
+          foreach ($file in @("$resources/workbench/index.html", "$resources/workbench/conversation-panel.js", "$resources/workbench/conversation-protocol.js", "$resources/workbench/conversation-panel.css", "$pty/conpty.node", "$pty/conpty_console_list.node", "$pty/conpty/conpty.dll", "$pty/conpty/OpenConsole.exe")) {
+            if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing bundled file $file" }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: A8-IDE-Windows-x64
+          path: windows/dist/*-Setup.exe
+          if-no-files-found: error
