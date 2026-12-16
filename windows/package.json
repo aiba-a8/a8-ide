@@ -6,6 +6,7 @@
   "description": "A8 IDE desktop workbench",
   "homepage": "https://www.aiba.chat/",
   "author": "A8",
+  "license": "MIT",
   "private": true,
   "main": "main.cjs",
   "scripts": {
@@ -37,6 +38,15 @@
       "node_modules/@lydell/node-pty-linux-x64/**/*"
     ],
     "extraResources": [
+      {
+        "from": "..",
+        "to": ".",
+        "filter": ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+      },
+      {
+        "from": "licenses",
+        "to": "npm-licenses"
+      },
       {
         "from": "../macos",
         "to": "workbench",

@@ -26,6 +26,7 @@ if [[ -n "$SPARKLE_DIR$UPDATE_BASE_URL$UPDATE_PUBLIC_KEY" ]]; then
   swift_flags=(-D A8_SPARKLE -F "$SPARKLE_DIR" -framework Sparkle -Xlinker -rpath -Xlinker '@executable_path/../Frameworks')
 fi
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp ../LICENSE ../THIRD_PARTY_NOTICES.md "$APP/Contents/Resources/"
 python3 make_icns.py A8-Icon.png "$APP/Contents/Resources/A8Icon.icns"
 cp index.html "$APP/Contents/Resources/index.html"
 cp languages.js "$APP/Contents/Resources/languages.js"

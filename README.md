@@ -12,4 +12,6 @@ macOS 使用 Swift、AppKit 和 WebKit。Windows 和 Ubuntu 使用 Electron，�
 
 编辑器、终端和 Git 可在本机使用。A8 账号登录、积分和默认模型供应商使用 A8 在线服务。也可配置自己的模型供应商或接入已安装的 AI CLI。当前仓库涵盖桌面端。
 
-第三方许可随对应资源保留在 [macos/vendor](macos/vendor/)。
+## 许可证
+
+A8 IDE 桌面端项目代码采用 [MIT 许可证](LICENSE)。随附的第三方代码和资源适用各自的许可证，详见[第三方软件许可](THIRD_PARTY_NOTICES.md)。

@@ -3,9 +3,9 @@ name: Windows desktop
 on:
   push:
     branches: [main]
-    paths: ['windows/**', 'macos/**', '.github/workflows/windows.yml']
+    paths: ['windows/**', 'macos/**', 'LICENSE', 'THIRD_PARTY_NOTICES.md', '.github/workflows/windows.yml']
   pull_request:
-    paths: ['windows/**', 'macos/**', '.github/workflows/windows.yml']
+    paths: ['windows/**', 'macos/**', 'LICENSE', 'THIRD_PARTY_NOTICES.md', '.github/workflows/windows.yml']
   workflow_dispatch:
 
 permissions:
@@ -28,10 +28,16 @@ jobs:
       - run: npm test
       - run: node --test ../macos/tests/managed-conversation.test.cjs ../macos/tests/model-switch.test.cjs
       - run: npm run package
-      - name: Verify bundled Windows terminal
+      - name: Verify bundled Windows terminal and licenses
         shell: pwsh
         run: |
           $resources = 'dist/win-unpacked/resources'
+          foreach ($file in @('LICENSE', 'THIRD_PARTY_NOTICES.md')) {
+            if ((Get-FileHash "../$file").Hash -ne (Get-FileHash "$resources/$file").Hash) { throw "Incorrect bundled file $file" }
+          }
+          if ((Get-FileHash 'licenses/lazy-val-LICENSE').Hash -ne (Get-FileHash "$resources/npm-licenses/lazy-val-LICENSE").Hash) {
+            throw 'Incorrect bundled lazy-val license'
+          }
           $pty = "$resources/app.asar.unpacked/node_modules/@lydell/node-pty-win32-x64/prebuilds/win32-x64"
           foreach ($file in @("$resources/workbench/index.html", "$resources/workbench/conversation-panel.js", "$resources/workbench/conversation-protocol.js", "$resources/workbench/conversation-panel.css", "$pty/conpty.node", "$pty/conpty_console_list.node", "$pty/conpty/conpty.dll", "$pty/conpty/OpenConsole.exe")) {
             if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing bundled file $file" }
