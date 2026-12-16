@@ -2,6 +2,8 @@
 
 A8 IDE 是面向 macOS、Windows 和 Ubuntu 的桌面开发工具。打开一个项目文件夹，就可以在同一个窗口里编辑代码、运行命令、查看 Git 变更，并使用 Codex、Claude Code 等 AI 编码工具。
 
+[官网下载 A8 IDE](https://www.aiba.chat/#download) · [A8 会员套餐](https://www.aiba.chat/#packages) · [使用文档](https://www.aiba.chat/docs)
+
 ![A8 IDE 在 macOS 上打开 TypeScript 示例项目，左侧是文件树，中间是代码编辑器，右侧是 Codex 会话，下方是终端运行结果](docs/screenshots/workbench.jpg)
 
 ## 主要功能
@@ -16,7 +18,7 @@ A8 IDE 是面向 macOS、Windows 和 Ubuntu 的桌面开发工具。打开一个
 
 ## 安装
 
-在 [GitHub Releases](https://github.com/aiba-a8/a8-ide/releases) 查看发布包。也可按对应平台的文档从源码构建。
+从 A8 官网选择对应平台的官方安装包。开发者也可以按下表从源码构建。 [官方下载](https://www.aiba.chat/#download)
 
 | 平台 | 支持的系统 | 安装包 | 从源码构建 |
 | --- | --- | --- | --- |
@@ -31,6 +33,10 @@ A8 IDE 是面向 macOS、Windows 和 Ubuntu 的桌面开发工具。打开一个
 3. 要使用 AI 编码，在「CLI 插件」确认所需客户端已安装，然后从右侧「AI 对话」的下拉菜单选择它。
 
 编辑器、终端和 Git 可以在本机使用，无需登录 A8。使用 AI 时，可以沿用已安装 CLI 的配置，也可以登录 A8 自动同步账号可用的模型，或从「模型配置」添加自己的供应商并填写 API 地址和所需的 API Key。为支持该供应商协议的 CLI 选择模型后，打开「使用 IDE 模型」。
+
+### A8 账号与会员
+
+在桌面端点击右上角头像，选择「登录」，在浏览器完成授权后返回 A8 IDE。登录后可使用账号下可用的 A8 模型。需要升级时，可在官网查看会员套餐并使用同一个 A8 账号购买。 [查看会员套餐](https://www.aiba.chat/#packages)
 
 ## 本地开发
 
