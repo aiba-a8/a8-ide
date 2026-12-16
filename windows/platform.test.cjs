@@ -163,6 +163,40 @@ test('validates PKCE state, exchanges a code once, and keeps the token out of re
   assert.deepEqual(models.snapshot().providers, []);
 });
 
+test('keeps model preferences and launch routes independent across windows', async t => {
+  const record = path.join(await temporary(t), 'models.json');
+  const models = new Models(record, {});
+  await models.update({ action: 'saveProvider', name: 'Test', baseURL: 'https://provider.example/v1' });
+  const provider = models.state.providers[0].id;
+  for (const modelID of ['first', 'second']) {
+    await models.update({ action: 'saveModel', providerID: provider, name: modelID, modelID });
+  }
+  const [firstModel, secondModel] = models.provider(provider).models;
+  await models.mutate(state => { state.selections.codex = firstModel.id; });
+  const first = models.windowPreferences();
+  const second = models.windowPreferences();
+  const firstRoute = models.findSelection(models.state, firstModel.id, 'codex').route;
+  const secondRoute = models.findSelection(models.state, secondModel.id, 'codex').route;
+  const storedDefaults = await fs.readFile(record, 'utf8');
+
+  models.updateWindow(first, { action: 'enable', enabled: false });
+  assert.equal(models.snapshot(first).enabled, false);
+  assert.equal(models.snapshot(second).enabled, true);
+  assert.deepEqual(models.route('codex', 'native', { preferences: first }), { args: [] });
+  assert.throws(() => models.route('codex', firstRoute, { preferences: first }));
+  assert.ok(models.route('codex', firstRoute, { preferences: second }).args.includes('--model=first'));
+  models.updateWindow(first, { action: 'select', client: 'codex', id: secondModel.id });
+  models.updateWindow(first, { action: 'enable', enabled: true });
+  assert.ok(models.route('codex', secondRoute, { preferences: first }).args.includes('--model=second'));
+  assert.equal(models.snapshot(second).selections.codex, firstModel.id);
+  assert.equal(await fs.readFile(record, 'utf8'), storedDefaults);
+
+  await models.update({ action: 'deleteModel', providerID: provider, id: secondModel.id });
+  assert.equal(models.snapshot(first).selections.codex, undefined);
+  assert.equal(models.snapshot(second).selections.codex, firstModel.id);
+  assert.equal(models.snapshot().providers[0].models.length, 1);
+});
+
 test('refreshes only the managed A8 catalog and retains it after failed or incomplete requests', async t => {
   const root = await temporary(t);
   const models = new Models(path.join(root, 'models.json'), {
@@ -179,7 +213,7 @@ test('refreshes only the managed A8 catalog and retains it after failed or incom
   const customID = models.state.providers.find(provider => provider.id !== managedID).id;
   await models.update({ action: 'saveModel', providerID: customID, name: 'Custom model', modelID: 'removed' });
   const custom = structuredClone(models.provider(customID));
-  await models.update({ action: 'select', client: 'claude', id: custom.models[0].id });
+  await models.mutate(state => { state.selections.claude = custom.models[0].id; });
   const row = id => ({ id, supported_endpoint_types: ['openai-response'] });
   let response = () => Response.json({ data: [row('removed'), row('stable')] });
   const fetch = t.mock.method(globalThis, 'fetch', async url => {
@@ -194,7 +228,7 @@ test('refreshes only the managed A8 catalog and retains it after failed or incom
   await account.sync();
   assert.equal(fetch.mock.callCount(), 1);
   const [removed, stable] = models.provider(managedID).models;
-  await models.update({ action: 'select', client: 'codex', id: removed.id });
+  await models.mutate(state => { state.selections.codex = removed.id; });
 
   response = () => Response.json({ data: [row('stable'), row('added')] });
   account.catalogAttempt.time -= 30_000;
@@ -202,7 +236,7 @@ test('refreshes only the managed A8 catalog and retains it after failed or incom
   assert.deepEqual(models.provider(managedID).models.map(model => model.modelID), ['stable', 'added']);
   assert.deepEqual(models.provider(managedID).models[0], stable);
   assert.ok(models.provider(managedID).models.some(model => model.id === models.state.selections.codex));
-  await models.update({ action: 'select', client: 'codex' });
+  await models.mutate(state => { delete state.selections.codex; });
   const updated = models.state;
   await account.sync(true);
   assert.equal(models.state, updated);

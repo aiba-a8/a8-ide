@@ -21,7 +21,7 @@ npm run package --prefix windows
 ## 平台差异
 
 - 在 Windows 上，A8 账号凭据和供应商 API Key 使用当前 Windows 用户的系统加密存储。本机项目历史和模型设置按平台保存。
-- 在运行中的 CLI 会话切换模型会用新配置重新启动 CLI。
+- 工具栏的 IDE 模型开关与模型选择用于当前窗口的新会话。运行中的 CLI 继续使用启动时加载的配置。各窗口共享供应商和模型列表。
 - 从此仓库构建的 Windows 安装包默认关闭应用内更新。
 - 未配置 Authenticode 时，Windows 可能在运行安装包时显示「未知发布者」或 SmartScreen 提示。
 

@@ -89,9 +89,25 @@ class Models {
     return next;
   }
 
-  snapshot() {
+  windowPreferences() {
+    return { enabled: this.state.enabled, selections: {} };
+  }
+
+  updateWindow(preferences, { action, client, id, enabled }) {
+    if (action === 'enable') {
+      preferences.enabled = enabled === true;
+      return;
+    }
+    if (!Object.hasOwn(clients, client)) throw new Error('此 CLI 暂不支持 IDE 模型');
+    if (id && !this.findSelection(this.state, id, client)) throw new Error('请选择兼容的模型');
+    preferences.selections[client] = id || '';
+  }
+
+  snapshot(preferences = this.windowPreferences()) {
     const { account, credentials, ...state } = this.state;
-    return { ...state, clients, a8Protocols: protocols,
+    const selections = Object.fromEntries(Object.entries({ ...state.selections, ...preferences.selections })
+      .filter(([client, id]) => this.findSelection(state, id, client)));
+    return { ...state, enabled: preferences.enabled, selections, clients, a8Protocols: protocols,
       missingLocalKeys: state.providers.filter(provider => provider.hasKey && !this.key(provider.id)).map(provider => provider.id) };
   }
 
@@ -137,19 +153,6 @@ class Models {
   update(body) {
     return this.mutate(state => {
       const { action, id } = body;
-      if (action === 'enable') {
-        state.enabled = body.enabled === true;
-        return;
-      }
-      if (action === 'select') {
-        if (!Object.hasOwn(clients, body.client)) throw new Error('此 CLI 暂不支持 IDE 模型');
-        if (!id) delete state.selections[body.client];
-        else {
-          if (!this.findSelection(state, id, body.client)) throw new Error('请选择兼容的模型');
-          state.selections[body.client] = id;
-        }
-        return;
-      }
       if (action === 'saveProvider') {
         if (id && id === state.a8ProviderID) throw new Error('A8 IDE 供应商由账号登录管理');
         const previous = id ? this.provider(id, state) : null;
@@ -252,11 +255,12 @@ class Models {
     }, true);
   }
 
-  route(client, requested, { conversation = false } = {}) {
-    if ((!this.state.enabled || conversation) && requested === 'native') return { args: [] };
-    const id = conversation ? String(requested).split(':')[0] : this.state.selections[client];
+  route(client, requested, { conversation = false, preferences = this.windowPreferences() } = {}) {
+    if ((!preferences.enabled || conversation) && requested === 'native') return { args: [] };
+    const id = conversation ? String(requested).split(':')[0] :
+      (preferences.selections[client] ?? this.state.selections[client]);
     const choice = this.findSelection(this.state, id, client);
-    if ((!this.state.enabled && !conversation) || !choice || choice.route !== requested) throw new Error('模型配置已变更，请重新选择模型');
+    if ((!preferences.enabled && !conversation) || !choice || choice.route !== requested) throw new Error('模型配置已变更，请重新选择模型');
     const key = this.key(choice.provider.id);
     if (!key && choice.provider.hasKey) throw new Error('缺少 API Key，请重新登录或更新供应商凭据');
     return cliOptions(client, choice, key);

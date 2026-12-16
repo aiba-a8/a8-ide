@@ -69,57 +69,202 @@ function setup({ windowsHost = false, client = 'codex' } = {}) {
   manager.bind();
   controls.set('cli', { value: client });
   function toggle(enabled) {
-    manager.receive({ ...manager.state, type: 'modelSettings', action: 'enable', enabled,
-      selectionSession: context.activeSession });
+    manager.receive({ ...manager.state, type: 'modelSettings', action: 'enable', enabled });
   }
   return { calls, context, controls, oldSession, sessions, toggle };
 }
 
-for (const [name, options] of [['Windows', { windowsHost: true }], ['Claude', { client: 'claude' }]]) {
-  test(name + ' starts the CLI with its own config and keeps the old IDE session', () => {
-    const { calls, context, oldSession, sessions, toggle } = setup(options);
+for (const [name, options] of [['Windows Codex', { windowsHost: true }],
+  ['Claude', { client: 'claude' }]]) {
+  test(name + ' keeps the live session writable when IDE models are enabled or disabled', () => {
+    const { calls, context, controls, oldSession, sessions, toggle } = setup(options);
+    const ideRoute = oldSession.route;
+    context.updateCLIProgramStatus(oldSession, 'working');
     toggle(false);
-    assert.equal(sessions[0], oldSession);
-    assert.equal(vm.runInContext('canWriteCLI(sessions[0])', context), false);
-    assert.equal(sessions[1].id, context.activeSession);
-    assert.equal(sessions[1].route, 'native');
-    assert.deepEqual(calls.map(call => call.op), ['startProcess']);
-    assert.equal(calls[0].command, "'/bin/" + oldSession.cli + "'");
-    assert.equal(calls[0].route, 'native');
+    context.ensureSelectedCLI();
+    assert.deepEqual(sessions, [oldSession]);
+    assert.equal(context.activeSession, oldSession.id);
+    assert.equal(oldSession.route, ideRoute);
+    assert.equal(oldSession.programStatus, 'working');
+    assert.match(controls.get('ideModelHint').textContent, /新设置用于新建会话/);
+    assert.deepEqual(calls, []);
+    assert.equal(context.sendText('Continue in the IDE session'), true);
+    assert.deepEqual(calls.shift(), { op: 'sendProcess', id: oldSession.id, text: 'Continue in the IDE session' });
+
+    context.startCLI();
+    const nativeSession = sessions[1];
+    assert.equal(nativeSession.route, 'native');
+    assert.equal(calls.shift().route, 'native');
+    toggle(true);
+    context.ensureSelectedCLI();
+    assert.equal(sessions.length, 2);
+    assert.equal(context.activeSession, nativeSession.id);
+    assert.deepEqual(calls, []);
+    assert.equal(context.sendText('Continue in the native session'), true);
+    assert.deepEqual(calls.shift(), { op: 'sendProcess', id: nativeSession.id, text: 'Continue in the native session' });
   });
 }
 
-test('macOS migrates the selected Codex thread in place in both directions', () => {
-  const { calls, context, oldSession, sessions, toggle } = setup();
+test('disabling IDE models offers native continuation in the current window', () => {
+    const { calls, context, controls, oldSession, sessions, toggle } = setup();
+  context.cliTerminal = () => ({ term: { write() {}, buffer: { active: {
+    cursorX: 2, baseY: 0, cursorY: 0, getLine: () => ({ translateToString: () => '› Ask Codex to do anything' })
+  } } } });
+  context.updateCLIProgramStatus(oldSession, 'working');
   toggle(false);
-  assert.equal(sessions.length, 1);
-  assert.equal(oldSession.id, context.activeSession);
-  assert.equal(oldSession.route, 'model:provider-revision:model-revision:responses');
-  assert.equal(vm.runInContext('sendText("Keep this draft")', context), false);
-  assert.deepEqual(calls, [{ op: 'switchProcessModel', id: oldSession.id, route: 'native',
-    repairHistory: false, busy: false }]);
-  vm.runInContext('receiveCLIEvent({ id: activeSession, type: "started", route: "native" })', context);
-  assert.equal(oldSession.route, 'native');
-  toggle(true);
-  assert.equal(calls[1].op, 'switchProcessModel');
-  assert.equal(calls[1].id, oldSession.id);
-  assert.equal(calls[1].route, 'model:provider-revision:model-revision:responses');
+  assert.equal(controls.get('applyIDEModel').disabled, true);
+  assert.equal(context.sendText('Do not send to the old provider'), false);
+  assert.deepEqual(calls, []);
+  assert.match(controls.get('codexCurrentModel').textContent, /^IDE 模型/);
+  context.updateCLIProgramStatus(oldSession, 'done');
+  assert.equal(controls.get('applyIDEModel').disabled, false);
+  assert.equal(controls.get('applyIDEModel').textContent, '用 Codex 原生模型继续');
+  controls.get('applyIDEModel').onclick();
+  assert.deepEqual(calls.shift(), { op: 'switchProcessModel', id: oldSession.id, route: 'native',
+    repairHistory: false, busy: false, composerEmpty: true });
+  assert.equal(context.sendText('Wait for native Codex'), false);
+  context.receiveCLIEvent({ id: oldSession.id, type: 'started', route: 'native', resetTerminal: true });
+  assert.deepEqual(sessions, [oldSession]);
+  assert.equal(controls.get('codexCurrentModel').textContent, 'Codex 原生模型');
+  assert.equal(context.sendText('Continue with Codex'), true);
+  assert.deepEqual(calls, [{ op: 'sendProcess', id: oldSession.id, text: 'Continue with Codex' }]);
 });
 
-test('selecting the first IDE model starts migration of the native Codex tab', () => {
-  const { calls, context, oldSession, toggle } = setup();
-  vm.runInContext('modelManager.state.enabled = false; modelManager.state.selections = {}; sessions[0].route = "native"', context);
-  toggle(true);
+test('changing the IDE model in one window leaves the other window session writable', () => {
+  const first = setup();
+  const second = setup();
+  second.context.root = '/other-project';
+  first.toggle(false);
+  assert.equal(first.context.sendText('Wait for native route'), false);
+  assert.equal(second.context.sendText('Continue in the other window'), true);
+  assert.deepEqual(second.calls.shift(), { op: 'sendProcess', id: second.oldSession.id, text: 'Continue in the other window' });
+  assert.equal(second.context.activeSession, second.oldSession.id);
+  assert.deepEqual(second.sessions, [second.oldSession]);
+  second.context.startCLI();
+  assert.equal(second.calls.shift().route, second.oldSession.route);
+});
+
+function setComposer(context, session, line = '› Ask Codex to do anything') {
+  const buffer = { cursorX: 2, baseY: 0, cursorY: 0,
+    getLine: () => ({ translateToString: () => line }) };
+  context.cliTerminal = () => ({ term: { write() {}, writeln() {}, buffer: { active: buffer } } });
+  context.updateCLIProgramStatus(session, 'done');
+}
+
+function expectSwitch(calls, session, route) {
+  assert.deepEqual(calls.shift(), { op: 'switchProcessModel', id: session.id, route,
+    repairHistory: false, busy: false, composerEmpty: true });
+}
+
+for (const [client, cursorX, border, draft, empty] of [
+  ['claude', 2, '────────', '❯ draft', '❯'],
+  ['qwen', 4, '  ────────', '  > draft', '  >   Type your message or @path/to/file'],
+]) test(`${client} changes the upstream only after its composer is idle and empty`, () => {
+  const { calls, context, controls, oldSession, sessions } = setup({ client });
+  context.receiveCLIEvent({ id: oldSession.id, type: 'started', route: oldSession.route,
+    modelRouting: true, modelID: 'model-a' });
+  vm.runInContext(`
+    modelManager.state.clients['${client}'] = ['anthropic'];
+    sessions[0].route = modelManager.route('${client}');
+    modelManager.state.providers.push({ id: 'provider-b', revision: 'pb', models: [
+      { id: 'other', name: 'Provider B', modelID: 'model-b', revision: 'v2' }
+    ] });
+  `, context);
+  const route = 'other:pb:v2:anthropic';
+  const generation = oldSession.processGeneration;
+  const rows = [border, draft, border];
+  const buffer = { cursorX, baseY: 0, cursorY: 1,
+    getLine: row => ({ translateToString: () => rows[row] ?? '' }) };
+  context.cliTerminal = () => ({ term: { buffer: { active: buffer } } });
+  context.updateCLIProgramStatus(oldSession, 'working');
+  vm.runInContext(`
+    modelManager.receive({ ...modelManager.state, action: 'select',
+      selectionSession: activeSession, selections: { '${client}': 'other' } });
+  `, context);
+  assert.equal(controls.get('applyIDEModel').disabled, true);
+  assert.equal(context.sendText('Do not send while switching'), false);
   assert.deepEqual(calls, []);
-  vm.runInContext('modelManager.receive({ ...modelManager.state, type: "modelSettings", action: "select", ' +
-    'selectionSession: activeSession, selections: { codex: "model" } })', context);
-  assert.deepEqual(calls, [{ op: 'switchProcessModel', id: oldSession.id,
-    route: 'model:provider-revision:model-revision:responses', repairHistory: false, busy: false }]);
+  context.updateCLIProgramStatus(oldSession, 'idle');
+  context.refreshCLIModelAvailability(oldSession);
+  assert.deepEqual(calls, []);
+  assert.match(controls.get('codexCurrentModel').textContent, /model-a$/);
+  rows[1] = empty;
+  context.refreshCLIModelAvailability(oldSession);
+  expectSwitch(calls, oldSession, route);
+  context.receiveCLIEvent({ id: oldSession.id, type: 'processModelSelected', route, modelID: 'model-b' });
+  assert.deepEqual(sessions, [oldSession]);
+  assert.equal(oldSession.processGeneration, generation);
+  assert.match(controls.get('codexCurrentModel').textContent, /model-b$/);
+  assert.equal(context.sendText('Continue after switching'), true);
+  assert.deepEqual(calls, [{ op: 'sendProcess', id: oldSession.id, text: 'Continue after switching' }]);
+});
+
+test('Kimi keeps the session protocol when the selected model supports multiple protocols', () => {
+  const { calls, context, controls, oldSession } = setup({ client: 'kimi' });
+  oldSession.modelRouting = true;
+  oldSession.modelWire = 'anthropic';
+  oldSession.route = 'model:provider-revision:model-revision:anthropic';
+  const rows = [' ╭───────╮', ' │ >     │', ' ╰───────╯'];
+  const buffer = { cursorX: 5, baseY: 0, cursorY: 1,
+    getLine: row => ({ translateToString: () => rows[row] ?? '' }) };
+  context.cliTerminal = () => ({ term: { buffer: { active: buffer } } });
+  context.updateCLIProgramStatus(oldSession, 'idle');
+  vm.runInContext(`
+    modelManager.state.clients.kimi = ['chat', 'anthropic'];
+    modelManager.state.providers[0].models.push(
+      { id: 'chat-only', revision: 'v2', protocols: ['chat'] },
+      { id: 'both', revision: 'v3', protocols: ['chat', 'anthropic'] },
+    );
+    modelManager.receive({ ...modelManager.state, action: 'select',
+      selectionSession: activeSession, selections: { kimi: 'chat-only' } });
+  `, context);
+  assert.deepEqual(calls, []);
+  assert.match(controls.get('ideModelHint').textContent, /不同的 API 协议/);
+  vm.runInContext(`
+    modelManager.receive({ ...modelManager.state, action: 'select',
+      selectionSession: activeSession, selections: { kimi: 'both' } });
+  `, context);
+  expectSwitch(calls, oldSession, 'both:provider-revision:v3:anthropic');
+});
+
+test('a switch failure keeps the previous route and blocks sending until retry succeeds', () => {
+  const { calls, context, controls, oldSession } = setup();
+  const originalRoute = oldSession.route;
+  setComposer(context, oldSession);
+  vm.runInContext('modelManager.state.providers[0].models.push({ id: "other", revision: "v2", ' +
+    'modelID: "model-b", name: "Model B" }); modelManager.receive({ ...modelManager.state, ' +
+    'action: "select", selectionSession: activeSession, selections: { codex: "other" } })', context);
+  const route = 'other:provider-revision:v2:responses';
+  expectSwitch(calls, oldSession, route);
+  context.receiveCLIEvent({ id: oldSession.id, type: 'modelSwitchFailed', message: 'Model unavailable' });
+  assert.equal(oldSession.route, originalRoute);
+  assert.match(controls.get('ideModelHint').textContent, /Model unavailable/);
+  assert.equal(context.sendText('Do not use the previous route'), false);
+  context.refreshCLIModelAvailability(oldSession);
+  assert.deepEqual(calls, []);
+  controls.get('applyIDEModel').onclick();
+  expectSwitch(calls, oldSession, route);
+  context.receiveCLIEvent({ id: oldSession.id, type: 'processModelSelected', route, modelID: 'model-b' });
+  assert.equal(context.sendText('Continue'), true);
+});
+
+test('changing the default keeps a manually closed CLI closed', () => {
+  const { calls, context, oldSession, sessions, toggle } = setup();
+  sessions.length = 0;
+  context.activeSession = '';
+  context.manuallyClosedCLI.add(oldSession.cli);
+  toggle(false);
+  assert.deepEqual(calls, []);
+  assert.deepEqual(sessions, []);
 });
 
 test('a failed macOS migration keeps the same tab and offers a retry', () => {
   const { calls, context, controls, oldSession, sessions, toggle } = setup();
   toggle(false);
+  oldSession.route = 'native';
+  oldSession.encryptedHistoryError = true;
+  vm.runInContext('modelManager.updateHint()', context);
+  controls.get('applyIDEModel').onclick();
   vm.runInContext('receiveCLIEvent({ id: activeSession, type: "startFailed", message: "Migration failed", canRetry: true })', context);
   assert.equal(sessions.length, 1);
   assert.equal(controls.get('applyIDEModel').textContent, '恢复对话');
@@ -277,4 +422,76 @@ test('the picker restores a native Codex session with the selected IDE model', (
   assert.equal(vm.runInContext('canWriteCLI(sessions[1])', context), false);
   context.receiveCLIEvent({ id: restored.id, type: 'started', route: oldSession.route });
   assert.equal(vm.runInContext('canWriteCLI(sessions[1])', context), true);
+});
+
+for (const nativeModelRouting of [false, true]) {
+  test(`switches after a native turn through A8, custom and native (native router: ${nativeModelRouting})`, () => {
+    const { calls, context, controls, oldSession, sessions } = setup();
+    vm.runInContext(`modelManager.state.enabled = false;
+      modelManager.state.selections = {};
+      modelManager.state.providers[0].models[0].modelID = 'deepseek-v3';
+      modelManager.state.providers.push({ id: 'custom-provider', revision: 'p2',
+        models: [{ id: 'custom-model', revision: 'm2', name: 'Custom', modelID: 'vendor/custom' }] });`, context);
+    oldSession.route = 'native';
+    context.receiveCLIEvent({ id: oldSession.id, type: 'started', route: 'native',
+      nativeModelRouting, modelID: 'gpt-6.2-sol' });
+    assert.equal(context.sendText('First native turn'), true);
+    assert.equal(calls.shift().op, 'sendProcess');
+    setComposer(context, oldSession);
+
+    function setEnabled(enabled) {
+      controls.get('useIDEModel').onchange({ target: { checked: enabled } });
+      assert.deepEqual(calls.shift(), { op: 'updateModelSettings', action: 'enable', enabled, sessionID: oldSession.id });
+      vm.runInContext(`modelManager.receive({ ...modelManager.state, action: "enable",
+        enabled: ${enabled}, selectionSession: activeSession })`, context);
+    }
+    function pick(id) {
+      controls.get('ideModelSelect').onchange({ target: { value: id } });
+      assert.deepEqual(calls.shift(), { op: 'updateModelSettings', action: 'select',
+        client: 'codex', id, sessionID: oldSession.id });
+      vm.runInContext(`modelManager.receive({ ...modelManager.state, action: 'select',
+        selections: { codex: '${id}' }, selectionSession: activeSession })`, context);
+    }
+    function confirm(route, modelID) {
+      expectSwitch(calls, oldSession, route);
+      assert.equal(context.sendText('Wait for switch'), false);
+      context.receiveCLIEvent({ id: oldSession.id, type: nativeModelRouting ? 'processModelSelected' : 'started',
+        route, modelID, resetTerminal: !nativeModelRouting });
+      assert.equal(oldSession.route, route);
+      assert.match(controls.get('codexCurrentModel').textContent,
+        route === 'native' ? /Codex 原生模型 · gpt-6\.2-sol/ : /IDE 模型 · (deepseek-v3|vendor\/custom)/);
+      assert.deepEqual(sessions, [oldSession]);
+      assert.equal(context.sendText('New turn'), true);
+      assert.equal(calls.shift().op, 'sendProcess');
+      setComposer(context, oldSession);
+    }
+    setEnabled(true);
+    assert.deepEqual(calls, []);
+    pick('model');
+    confirm('model:provider-revision:model-revision:responses', 'deepseek-v3');
+    pick('custom-model');
+    confirm('custom-model:p2:m2:responses', 'vendor/custom');
+    setEnabled(false);
+    confirm('native', 'gpt-6.2-sol');
+    setEnabled(true);
+    confirm('custom-model:p2:m2:responses', 'vendor/custom');
+  });
+}
+
+test('a switch chosen with a draft or during a turn waits for the empty composer', () => {
+  const { calls, context, controls, oldSession } = setup();
+  setComposer(context, oldSession, '› draft');
+  vm.runInContext('modelManager.receive({ ...modelManager.state, action: "enable", enabled: false, ' +
+    'selectionSession: activeSession })', context);
+  assert.equal(controls.get('applyIDEModel').disabled, true);
+  assert.equal(context.sendText('Do not use the old provider'), false);
+  context.refreshCLIModelAvailability(oldSession);
+  assert.deepEqual(calls, []);
+  setComposer(context, oldSession);
+  context.updateCLIProgramStatus(oldSession, 'working');
+  context.refreshCLIModelAvailability(oldSession);
+  assert.deepEqual(calls, []);
+  context.updateCLIProgramStatus(oldSession, 'done');
+  context.refreshCLIModelAvailability(oldSession);
+  expectSwitch(calls, oldSession, 'native');
 });

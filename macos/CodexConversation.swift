@@ -71,6 +71,38 @@ enum CodexConversation {
         let loginShell: Bool
     }
 
+    struct RoutingConfiguration {
+        let account: String?
+        let statusLine: [String]?
+        let model: String?
+    }
+
+    static func configurationForModelRouting(executable: String, project: URL, environment: [String: String],
+                                             native: Bool) throws -> RoutingConfiguration {
+        let server = AppServer()
+        defer { server.stop() }
+        try server.start(executable: executable, project: project, config: [], environment: environment, loginShell: native)
+        let result = try server.call("config/read", ["cwd": project.path])
+        let config = result["config"] as? [String: Any] ?? [:]
+        let statusLine = (config["tui"] as? [String: Any])?["status_line"] as? [String]
+        let model = config["model"] as? String
+        let direct = RoutingConfiguration(account: nil, statusLine: statusLine, model: model)
+        guard native, result["config"] is [String: Any],
+              (config["model_provider"] as? String ?? "openai") == "openai",
+              config["openai_base_url"] as? String == nil,
+              config["chatgpt_base_url"] as? String == nil || config["chatgpt_base_url"] as? String == "https://chatgpt.com/backend-api/"
+        else { return direct }
+        // Codex 0.173 can spend up to 15 seconds on workspace discovery alone.
+        let account = try server.call("account/read", ["refreshToken": false], timeout: 20)
+        guard (account["account"] as? [String: Any])?["type"] as? String == "chatgpt",
+              let routing = account["workspaceRouting"] as? [String: Any],
+              routing["backendOrigin"] as? String == "https://chatgpt.com",
+              routing["accountRoutingOverride"] as? String == "NO_CONSTRAINT",
+              let accountID = routing["chatgptAccountId"] as? String, !accountID.isEmpty
+        else { return direct }
+        return RoutingConfiguration(account: accountID, statusLine: statusLine, model: model)
+    }
+
     static func savedThreadID(from tail: Data) -> UUID? {
         let text = String(decoding: tail, as: UTF8.self)
         // Read the exit summary after Codex restores terminal modes.
@@ -362,10 +394,10 @@ enum CodexConversation {
             try input.fileHandleForWriting.write(contentsOf: data)
         }
 
-        func call(_ method: String, _ params: [String: Any]) throws -> [String: Any] {
+        func call(_ method: String, _ params: [String: Any], timeout: Int = 12) throws -> [String: Any] {
             requestID += 1
             try send(["id": requestID, "method": method, "params": params])
-            let deadline = DispatchTime.now() + .seconds(12)
+            let deadline = DispatchTime.now() + .seconds(timeout)
             let fd = output.fileHandleForReading.fileDescriptor
             var chunk = [UInt8](repeating: 0, count: 8192)
             while DispatchTime.now() < deadline {

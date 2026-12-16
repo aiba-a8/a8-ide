@@ -153,6 +153,11 @@
 #ideModelHint { margin: 0; color: #aeb7c6; font-size: 11px; line-height: 1.4; }
 .chat-model-row button:not(.is-hidden) ~ #ideModelHint { margin-top: 5px; }
 #ideModelHint:empty { display: none; }
+#codexCurrentModel {
+  flex: none; padding: 5px 14px 7px;
+  font: 11px/1.4 SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .sessions {
   display: flex; flex: none; align-items: stretch; gap: 0; padding: 0 6px;
   overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid #2b2d32;

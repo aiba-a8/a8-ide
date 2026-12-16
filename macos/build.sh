@@ -44,7 +44,7 @@ cp vendor/material-file-icons/{manifest.js,LICENSE} "$APP/Contents/Resources/ven
 cp -R vendor/material-file-icons/icons "$APP/Contents/Resources/vendor/material-file-icons/"
 cp A8-Icon.png "$APP/Contents/Resources/A8-Icon.png"
 clang -arch "$ARCH" -mmacosx-version-min="$MIN_MACOS" -O2 -Wall -Wextra ProjectShell.c -o "$APP/Contents/MacOS/ProjectShell"
-CLANG_MODULE_CACHE_PATH=/private/tmp/a8-swift-cache swiftc -target "${ARCH}-apple-macos${MIN_MACOS}" -module-cache-path /private/tmp/a8-swift-cache -O -framework AppKit -framework WebKit "${swift_flags[@]}" A8IDE.swift A8AccountAuth.swift CLIPluginManager.swift CodexConversation.swift ConversationStore.swift ConversationProcess.swift DefinitionResolver.swift ProjectSearch.swift GitRepository.swift ModelSettings.swift ProviderCredentialStore.swift ModelCLILaunch.swift ProviderModelCatalog.swift PhoneCompanion.swift -o "$APP/Contents/MacOS/A8IDE"
+CLANG_MODULE_CACHE_PATH=/private/tmp/a8-swift-cache swiftc -target "${ARCH}-apple-macos${MIN_MACOS}" -module-cache-path /private/tmp/a8-swift-cache -O -framework AppKit -framework WebKit "${swift_flags[@]}" A8IDE.swift A8AccountAuth.swift CLIPluginManager.swift CodexConversation.swift ConversationStore.swift ConversationProcess.swift DefinitionResolver.swift ProjectSearch.swift GitRepository.swift ModelSettings.swift ProviderCredentialStore.swift ModelCLILaunch.swift CodexModelRouter.swift ProviderModelCatalog.swift PhoneCompanion.swift -o "$APP/Contents/MacOS/A8IDE"
 BUILD_VERSION=$(date -u +%Y%m%d.%H%M%S)
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

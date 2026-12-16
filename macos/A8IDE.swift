@@ -28,19 +28,41 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
     fileprivate private(set) var web: WKWebView!
     private unowned let application: A8Application
     private var modelSettings: ModelSettings { application.modelSettings }
+    private var modelPreferences: ModelSettings.WindowPreferences
     fileprivate final class CLISession {
         let process: Process
         let master: FileHandle
         let client: String
         let project: URL
-        let route: String
-        let providerID: String?
+        var route: String
+        var providerID: String?
+        var modelRouter: CodexModelRouter?
+        var modelRouterContext = 0
+        var nativeModelRouting = false
         let inputQueue = DispatchQueue(label: "com.a8.ide.cli-input", qos: .userInitiated)
         private let inputLock = NSLock()
         private var inputGeneration = 0
+        private var queuedSubmissions = 0
+        private var lastSubmission: DispatchTime?
+
+        var canSwitchModel: Bool {
+            inputLock.withLock {
+                queuedSubmissions == 0 && (lastSubmission.map { $0 + .milliseconds(200) <= .now() } ?? true)
+            }
+        }
+
+        func beginSubmission() { inputLock.withLock { queuedSubmissions += 1 } }
+
+        func endSubmission() {
+            inputLock.withLock {
+                queuedSubmissions -= 1
+                lastSubmission = .now()
+            }
+        }
         var outputTail = Data()
         var hasSubmittedInput = false
         var hasDraftInput = false
+        var requestedModelRoute: String?
         var switchRoute: String?
         var selectionTrace: CodexConversation.SelectionTrace?
         var codexSelectionOffset: UInt64?
@@ -76,7 +98,8 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
                 hasDraftInput = true
             }
             // Newlines inside bracketed paste are part of the draft.
-            if hasDraftInput && input == data && (input.hasSuffix("\r") || input.hasSuffix("\n")) {
+            if hasDraftInput && ((input == data && (input.hasSuffix("\r") || input.hasSuffix("\n"))) ||
+                                 data == "\u{1b}[13u") {
                 hasSubmittedInput = true
                 hasDraftInput = false
             } else if data == "\u{03}" || data == "\u{15}" {
@@ -103,6 +126,7 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
     private var shortcutChordStarted: TimeInterval?
     init(application: A8Application) {
         self.application = application
+        modelPreferences = application.modelSettings.windowPreferences()
     }
 
     fileprivate func openWindow() {
@@ -215,6 +239,7 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
         terminalSessions.values.forEach { if $0.process.isRunning { $0.process.terminate() } }
         sessions.values.forEach {
             $0.switchRoute = nil
+            $0.modelRouter?.stop()
             if $0.process.isRunning { $0.process.terminate() }
         }
     }
@@ -448,6 +473,7 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
             guard await companion.confirmPrompt(text), !Task.isCancelled,
                   phoneCompanion === companion, sessions[id] === session,
                   session.process.isRunning, session.switchRoute == nil,
+                  !requiresModelChange(session),
                   modelSettings.canUse(route: session.route, for: session.client) else {
                 return ["ok": false, "message": "桌面端取消了任务或会话已变更"]
             }
@@ -458,6 +484,19 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
         }
     }
 
+    private func modelRoute(for client: String, wire: ModelProtocol? = nil) -> String? {
+        modelSettings.route(for: client, preferences: modelPreferences, wire: wire)
+    }
+
+    private func modelLaunch(for client: String, resume: UUID? = nil) throws -> ModelCLILaunch {
+        try modelSettings.launch(for: client, preferences: modelPreferences, resume: resume)
+    }
+
+    private func requiresModelChange(_ session: CLISession) -> Bool {
+        (session.client == "codex" && !modelPreferences.enabled && session.route != "native") ||
+            (session.requestedModelRoute.map { $0 != session.route } ?? false)
+    }
+
     private func submitCLIInput(_ text: String, to session: CLISession, id: String) {
         session.hasSubmittedInput = true
         writeCLIInput(Data(text.utf8), to: session, id: id, submit: true)
@@ -466,7 +505,11 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
     private func writeCLIInput(_ data: Data, to session: CLISession, id: String, submit: Bool = false,
                                dismissCodexPicker: Bool = false) {
         let generation = session.currentInputGeneration
+        let submitsInput = (session.client == "codex" || session.modelRouter != nil) &&
+            (submit || data.last == 13 || data.last == 10 || data == Data("\u{1b}[13u".utf8))
+        if submitsInput { session.beginSubmission() }
         session.inputQueue.async { [weak self] in
+            defer { if submitsInput { session.endSubmission() } }
             let isCurrent = { session.currentInputGeneration == generation && session.process.isRunning }
             guard isCurrent() else { return }
             let fd = session.master.fileDescriptor
@@ -513,6 +556,7 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
     @discardableResult
     private func startCLIProcess(id: String, root: URL, command: String, client: String, route: String,
                                  launch: ModelCLILaunch?, hasHistory: Bool = false,
+                                 routingConfiguration: CodexConversation.RoutingConfiguration? = nil,
                                  resetTerminal: Bool = false,
                                  size: winsize = winsize(ws_row: 18, ws_col: 48, ws_xpixel: 0, ws_ypixel: 0),
                                  replacing previousSession: CLISession? = nil) -> Bool {
@@ -521,7 +565,52 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
         // IDE Codex already runs embedded because of its provider overrides. Keep the decision
         // trace separate for each process so concurrent windows cannot supply one another's IDs.
         let selectionTrace = client == "codex" && route != "native" ? try? CodexConversation.SelectionTrace() : nil
-        let cleanup = {
+        var launch = launch
+        let nativeModelRouting = routingConfiguration?.account != nil
+        let router: CodexModelRouter?
+        let routerContext: Int
+        if client == "codex", !hasHistory, (route != "native" || nativeModelRouting), let configured = launch {
+            do {
+                routerContext = nativeModelRouting ? min(modelSettings.codexRouterContext, IDEModel.defaultContext) :
+                    modelSettings.codexRouterContext
+                let connection = try CodexModelRouter(target: route == "native" ? nil : modelSettings.codexRouterTarget(for: route),
+                                                      nativeAccount: routingConfiguration?.account,
+                                                      nativeModel: routingConfiguration?.model)
+                router = connection
+                launch = try nativeModelRouting ?
+                    configured.usingNativeCodexRouter(connection, context: routerContext, statusLine: routingConfiguration?.statusLine) :
+                    configured.usingCodexRouter(connection, context: routerContext, statusLine: routingConfiguration?.statusLine)
+            } catch {
+                selectionTrace?.remove()
+                emit(failureEvent, ["id": id, "message": error.localizedDescription, "canRetry": canRetry])
+                return false
+            }
+        } else if ModelCLILaunch.terminalModelRoutingClients.contains(client), route != "native" {
+            do {
+                guard let plugin = CLIPluginManager.plugin(client), let executable = CLIPluginManager.executable(for: plugin) else {
+                    throw ModelSettings.Failure(message: "请先安装此 CLI。")
+                }
+                let target = try modelSettings.modelRouterTarget(for: route, client: client)
+                let connection = try CodexModelRouter(target: target)
+                do {
+                    launch = try ModelCLILaunch.routed(client: client, executable: executable,
+                                                       router: connection, target: target)
+                } catch {
+                    connection.stop()
+                    throw error
+                }
+                router = connection
+                routerContext = 0
+            } catch {
+                emit(failureEvent, ["id": id, "message": error.localizedDescription, "canRetry": canRetry])
+                return false
+            }
+        } else {
+            router = nil
+            routerContext = 0
+        }
+        let cleanup = { [launch] in
+            router?.stop()
             selectionTrace?.remove()
             if let folder = launch?.temporaryDirectory { try? FileManager.default.removeItem(at: folder) }
         }
@@ -552,6 +641,13 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
             for key in launch.unset { environment.removeValue(forKey: key) }
             environment.merge(launch.environment) { _, configured in configured }
         }
+        if router != nil {
+            // Always reach the local listener directly, including on machines configured with an HTTP proxy.
+            let existing = environment["no_proxy"] ?? environment["NO_PROXY"] ?? ""
+            let exclusions = existing.isEmpty ? "127.0.0.1" : existing + ",127.0.0.1"
+            environment["no_proxy"] = exclusions
+            environment["NO_PROXY"] = exclusions
+        }
         if let selectionTrace { environment["RUST_LOG"] = selectionTrace.logFilter }
         process.environment = environment
         process.standardInput = slaveHandle
@@ -559,8 +655,15 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
         process.standardError = slaveHandle
         let session = CLISession(process: process, master: masterHandle, client: client, project: root,
                                  route: route, providerID: launch?.providerID)
+        session.modelRouter = router
+        session.modelRouterContext = routerContext
+        session.nativeModelRouting = nativeModelRouting
         session.selectionTrace = selectionTrace
         session.hasSubmittedInput = hasHistory
+        router?.observeNativeModel { [weak self, weak session] model in
+            guard let self, let session else { return }
+            self.emit("nativeProcessModelObserved", ["id": id, "modelID": model], from: session)
+        }
         let outputQueue = DispatchQueue(label: "com.a8.ide.cli-output", qos: .userInitiated)
         let reader = DispatchSource.makeReadSource(fileDescriptor: master, queue: outputQueue)
         let drainOutput = { [weak self] in
@@ -597,7 +700,16 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
             try process.run()
             try? slaveHandle.close()
             sessions[id] = session
-            emit("started", ["id": id, "route": route, "resetTerminal": resetTerminal])
+            var started: [String: Any] = ["id": id, "route": route, "resetTerminal": resetTerminal,
+                                          "nativeModelRouting": nativeModelRouting]
+            if client != "codex", let router {
+                started["modelRouting"] = true
+                started["modelWire"] = router.wire.rawValue
+            }
+            if let model = router?.modelID ?? (route == "native" ? routingConfiguration?.model : nil) {
+                started["modelID"] = model
+            }
+            emit("started", started)
             reader.resume()
             return true
         } catch {
@@ -625,7 +737,7 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
         do {
             let resume = session.selectedCodexThread ?? CodexConversation.savedThreadID(from: tail)
             session.savedCodexThread = resume
-            guard route == modelSettings.route(for: session.client) else {
+            guard route == modelRoute(for: session.client) else {
                 throw ModelSettings.Failure(message: "CLI 已结束，模型切换未完成。")
             }
             guard let resume else {
@@ -652,13 +764,13 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
     }
 
     private func continueCodex(id: String, session: CLISession, route: String, source: UUID) throws {
-        let target = try modelSettings.launch(for: "codex")
+        let target = try modelLaunch(for: "codex")
         guard let plugin = CLIPluginManager.plugin("codex"), let executable = CLIPluginManager.executable(for: plugin) else {
             throw ModelSettings.Failure(message: "找不到 Codex CLI。")
         }
         let project = session.project
         let config = target.codexServerConfig
-        let sourceUsesLoginShell = session.route == "native"
+        let sourceUsesLoginShell = session.nativeModelRouting || session.route == "native"
         var environment = target.environment
         environment["PATH"] = CLIPluginManager.searchPath()
         let targetEnvironment = environment
@@ -673,11 +785,11 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
             DispatchQueue.main.async { [weak self, weak session] in
                 guard let self, let session, self.sessions[id] === session, session.switchRoute == route else { return }
                 do {
-                    guard self.modelSettings.route(for: "codex") == route else {
+                    guard self.modelRoute(for: "codex") == route else {
                         throw ModelSettings.Failure(message: "目标模型已变更，请重新切换。")
                     }
                     let prepared = try result.get()
-                    let launch = try self.modelSettings.launch(for: "codex", resume: prepared.thread)
+                    let launch = try self.modelLaunch(for: "codex", resume: prepared.thread)
                     session.switchRoute = nil
                     if self.startCLIProcess(id: id, root: project, command: "", client: "codex", route: route,
                                              launch: launch, hasHistory: true, resetTerminal: true, size: session.switchSize,
@@ -704,7 +816,7 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
             return
         }
         let environment = ["PATH": CLIPluginManager.searchPath()]
-        let preferLoginShell = modelSettings.route(for: "codex") == "native"
+        let preferLoginShell = modelRoute(for: "codex") == "native"
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let result = Result {
                 try CodexConversation.list(executable: executable, project: project, environment: environment,
@@ -744,11 +856,11 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.pendingCodexRestores.removeValue(forKey: id) == request else { return }
                 do {
-                    guard self.modelSettings.route(for: "codex") == route else {
+                    guard self.modelRoute(for: "codex") == route else {
                         throw ModelSettings.Failure(message: "目标模型已变更，请重新恢复会话。")
                     }
                     let prepared = try result.get()
-                    let resumed = try self.modelSettings.launch(for: "codex", resume: prepared.thread)
+                    let resumed = try self.modelLaunch(for: "codex", resume: prepared.thread)
                     if self.startCLIProcess(id: id, root: project, command: "", client: "codex", route: route,
                                             launch: resumed, hasHistory: true), prepared.shortened {
                         self.emit("notice", ["message": "已恢复对话。部分较早内容、长工具输出或附件未带入目标模型。"])
@@ -961,6 +1073,7 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
         for session in sessions.values where providerID != nil && session.providerID == providerID {
             session.switchRoute = nil
             session.discardPendingInput()
+            session.modelRouter?.stop()
             if session.process.isRunning { session.process.terminate() }
         }
     }
@@ -1000,10 +1113,10 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
     private func reportModelSettings(action: String? = nil, imported: Int? = nil, selectionSession: String? = nil,
                                      changed: Bool = false) {
         do {
-            var payload = try modelSettings.snapshot()
+            var payload = try modelSettings.snapshot(for: modelPreferences)
             payload["action"] = action
             payload["imported"] = imported
-            if action == "select" || action == "enable" { payload["selectionSession"] = selectionSession }
+            payload["selectionSession"] = selectionSession
             emit("modelSettings", payload)
             if changed {
                 for workbench in application.workbenches where workbench !== self {
@@ -1283,9 +1396,23 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
         case "updateModelSettings":
             guard message.frameInfo.isMainFrame, let action = body["action"] as? String else { return }
             do {
-                let imported = try modelSettings.update(action, body: body)
+                let windowChange = action == "enable" || action == "select"
+                let imported: Int?
+                if windowChange {
+                    try modelSettings.updateWindow(&modelPreferences, action: action, body: body)
+                    imported = nil
+                } else {
+                    imported = try modelSettings.update(action, body: body)
+                }
+                let selectionSession = windowChange ? body["sessionID"] as? String : nil
+                if let id = selectionSession, let session = sessions[id],
+                   action == "enable" || session.client == body["client"] as? String,
+                   session.client == "codex" || session.modelRouter != nil {
+                    session.requestedModelRoute = session.client == "codex" || modelPreferences.enabled
+                        ? modelRoute(for: session.client, wire: session.modelRouter?.wire) : nil
+                }
                 reportModelSettings(action: action, imported: imported,
-                                    selectionSession: body["sessionID"] as? String, changed: true)
+                                    selectionSession: selectionSession, changed: !windowChange)
             } catch {
                 emit("modelSettingsError", ["message": error.localizedDescription])
             }
@@ -1606,13 +1733,15 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
                   sessions[id] == nil, pendingCodexRestores[id] == nil else { return }
             let launch: ModelCLILaunch?
             do {
-                if client == "codex", route != "native", let selected = modelSettings.route(for: client), selected != "native" {
+                if client == "codex", route != "native", let selected = modelRoute(for: client), selected != "native" {
                     route = selected
                 }
-                guard route == modelSettings.route(for: client) else {
+                guard route == modelRoute(for: client) else {
                     throw ModelSettings.Failure(message: "模型设置已变更，请选择模型后新建会话")
                 }
-                launch = modelSettings.enabled || client == "codex" ? try modelSettings.launch(for: client) : nil
+                let useRoutedLaunch = route != "native" && ModelCLILaunch.terminalModelRoutingClients.contains(client)
+                launch = !useRoutedLaunch && (modelPreferences.enabled || client == "codex")
+                    ? try modelLaunch(for: client) : nil
                 if let recovery = body["recovery"] as? [String: Any] {
                     guard client == "codex", let launch,
                           let source = (recovery["id"] as? String).flatMap(UUID.init(uuidString:)),
@@ -1627,15 +1756,34 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
                 emit("startFailed", ["id": id, "message": error.localizedDescription])
                 return
             }
+            if client == "codex", let launch,
+               let plugin = CLIPluginManager.plugin(client), let executable = CLIPluginManager.executable(for: plugin) {
+                let request = UUID()
+                pendingCodexRestores[id] = request
+                let environment = ["PATH": CLIPluginManager.searchPath()]
+                let launchRoute = route
+                let native = launchRoute == "native"
+                DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+                    let routingConfiguration = try? CodexConversation.configurationForModelRouting(
+                        executable: executable, project: root, environment: environment, native: native)
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self, self.pendingCodexRestores.removeValue(forKey: id) == request else { return }
+                        self.startCLIProcess(id: id, root: root, command: command, client: client, route: launchRoute,
+                                             launch: launch, routingConfiguration: routingConfiguration)
+                    }
+                }
+                return
+            }
             startCLIProcess(id: id, root: root, command: command, client: client, route: route, launch: launch)
         case "switchProcessModel":
             let recoverProvider = body["recoverProvider"] as? Bool == true
             guard message.frameInfo.isMainFrame, let id = body["id"] as? String,
-                  let route = body["route"] as? String, let session = sessions[id], session.client == "codex",
+                  let route = body["route"] as? String, let session = sessions[id],
+                  session.client == "codex" || (session.modelRouter != nil && route != "native" && !recoverProvider),
                   session.route != route || session.savedCodexThread != nil || recoverProvider ||
                     (route == "native" && body["repairHistory"] as? Bool == true),
                   session.switchRoute == nil,
-                  route == modelSettings.route(for: session.client) else {
+                  route == modelRoute(for: session.client, wire: session.modelRouter?.wire) else {
                 if message.frameInfo.isMainFrame, let id = body["id"] as? String {
                     emit("modelSwitchFailed", ["id": id, "message": "当前 CLI 会话无法切换模型。"])
                 }
@@ -1651,21 +1799,46 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
                 return
             }
             guard session.process.isRunning else {
-                emit("modelSwitchFailed", ["id": id, "message": "Codex 会话已经退出。"])
+                emit("modelSwitchFailed", ["id": id, "message": "CLI 会话已经退出。"])
                 return
             }
-            if !recoverProvider && session.hasDraftInput {
-                emit("modelSwitchFailed", ["id": id, "message": "请先发送或清空 Codex 输入框里的草稿，再切换模型。"])
-                return
+            if !recoverProvider {
+                guard body["busy"] as? Bool != true, session.canSwitchModel else {
+                    emit("modelSwitchFailed", ["id": id, "message": "请等 CLI 当前操作结束，再切换模型。"])
+                    return
+                }
+                guard (session.client == "codex" && !session.hasDraftInput) || body["composerEmpty"] as? Bool == true else {
+                    emit("modelSwitchFailed", ["id": id, "message": "请清空 CLI 输入框里的草稿，再切换模型。"])
+                    return
+                }
+                if session.route != route, let router = session.modelRouter {
+                    do {
+                        let target = route == "native" ? nil : try modelSettings.modelRouterTarget(for: route, client: session.client)
+                        if target.map({ $0.model.context >= session.modelRouterContext }) ?? session.nativeModelRouting,
+                           try router.select(target) {
+                            session.route = route
+                            session.requestedModelRoute = nil
+                            session.hasDraftInput = false
+                            session.providerID = target?.provider.id
+                            var selected: [String: Any] = ["id": id, "route": route]
+                            if let model = router.modelID { selected["modelID"] = model }
+                            emit("processModelSelected", selected)
+                            return
+                        }
+                    } catch {
+                        emit("modelSwitchFailed", ["id": id, "message": error.localizedDescription])
+                        return
+                    }
+                }
             }
-            if !recoverProvider && session.hasSubmittedInput && body["busy"] as? Bool == true {
-                emit("modelSwitchFailed", ["id": id, "message": "请等 Codex 当前操作结束，再切换模型。"])
+            guard session.client == "codex" else {
+                emit("modelSwitchFailed", ["id": id, "message": "当前 CLI 会话无法原地切换到所选模型。"])
                 return
             }
             _ = ioctl(session.master.fileDescriptor, TIOCGWINSZ, &session.switchSize)
             if !session.hasSubmittedInput && !recoverProvider {
                 do {
-                    let launch = try modelSettings.launch(for: session.client)
+                    let launch = try modelLaunch(for: session.client)
                     if startCLIProcess(id: id, root: session.project, command: "",
                                        client: session.client, route: route, launch: launch, resetTerminal: true,
                                        size: session.switchSize, replacing: session) {
@@ -1699,7 +1872,7 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
                 DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(100)) { [weak self, weak session] in
                     guard let self, let session, self.sessions[id] === session,
                           session.process.isRunning, session.switchRoute == nil else { return }
-                    guard self.modelSettings.route(for: session.client) == route,
+                    guard self.modelRoute(for: session.client) == route,
                           let thread = trace.selectedThread(after: offset) else {
                         self.emit("modelSwitchFailed", ["id": id, "message": "无法确认 Codex 选中的会话 ID。"])
                         return
@@ -1800,11 +1973,17 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
                 }
                 return
             }
+            guard !requiresModelChange(session) else {
+                emit("processInputFailed", ["id": id, "message": "请先完成模型切换。"])
+                return
+            }
             submitCLIInput(text, to: session, id: id)
         case "processInput":
             guard message.frameInfo.isMainFrame, let id = body["id"] as? String, let data = body["data"] as? String,
                   let session = sessions[id], session.switchRoute == nil,
                   modelSettings.canUse(route: session.route, for: session.client) else { return }
+            if requiresModelChange(session), body["userInput"] as? Bool == true,
+               !["\u{1b}", "\u{03}", "\u{15}", "\u{7f}", "\u{08}"].contains(data) { return }
             if body["userInput"] as? Bool == true {
                 session.recordTerminalInput(data)
                 if session.client == "codex", body["codexSelection"] as? Bool == true,
@@ -1835,6 +2014,7 @@ final class A8IDE: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigat
             session.switchTimeout?.cancel()
             session.switchRoute = nil
             session.discardPendingInput()
+            session.modelRouter?.stop()
             if session.process.isRunning { session.process.terminate() }
             else { sessions.removeValue(forKey: id) }
         default: break

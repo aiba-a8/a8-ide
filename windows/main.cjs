@@ -49,7 +49,9 @@ if (process.platform === 'win32') autoUpdater.on('before-quit-for-update', () =>
 });
 
 function broadcast(type, payload) {
-  for (const state of windows.values()) state.emit(type, payload);
+  for (const state of windows.values()) {
+    state.emit(type, type === 'modelSettings' ? { ...payload, ...models.snapshot(state.modelPreferences) } : payload);
+  }
 }
 
 function queueSettings(change) {
@@ -284,7 +286,7 @@ async function handleProject(state, body) {
         if (switching && body.busy) throw new Error('请等当前操作结束，再切换模型。');
         const file = pluginExecutable(pluginsFolder, client, command);
         if (!file) throw new Error('未找到 CLI，请先在 CLI 插件页面安装');
-        const options = models.route(client, route);
+        const options = models.route(client, route, { preferences: state.modelPreferences });
         if (options.settings) {
           const folder = path.join(app.getPath('sessionData'), 'model-launch');
           await fs.mkdir(folder, { recursive: true });
@@ -338,15 +340,21 @@ async function handleProject(state, body) {
 async function handleModels(state, body) {
   const { emit } = state;
   if (body.op === 'modelSettings') {
-    emit('modelSettings', models.snapshot());
+    emit('modelSettings', models.snapshot(state.modelPreferences));
     return;
   }
   if (body.op === 'updateModelSettings') {
     try {
-      const imported = await models.update(body);
-      const snapshot = models.snapshot();
-      emit('modelSettings', { ...snapshot, action: body.action, imported, selectionSession: body.sessionID });
-      for (const other of windows.values()) if (other !== state) other.emit('modelSettings', snapshot);
+      const windowChange = body.action === 'enable' || body.action === 'select';
+      let imported;
+      if (windowChange) models.updateWindow(state.modelPreferences, body);
+      else imported = await models.update(body);
+      emit('modelSettings', { ...models.snapshot(state.modelPreferences), action: body.action, imported });
+      if (!windowChange) {
+        for (const other of windows.values()) {
+          if (other !== state) other.emit('modelSettings', models.snapshot(other.modelPreferences));
+        }
+      }
     } catch (error) {
       emit('modelSettingsError', { message: error.message });
     }
@@ -466,7 +474,7 @@ async function createWindow() {
   const emit = (type, payload = {}) => {
     if (!win.isDestroyed() && win.webContents.getURL() === trustedURL) win.webContents.send('a8:event', { type, ...payload });
   };
-  const state = { win, emit, project: '', terminals: new Terminals(emit),
+  const state = { win, emit, project: '', terminals: new Terminals(emit), modelPreferences: models.windowPreferences(),
     conversationProcesses: new ConversationProcesses(emit), conversationOwner: randomUUID(), cancelled: new Set() };
   windows.set(win.webContents.id, state);
   const id = win.webContents.id;
@@ -501,7 +509,7 @@ async function createWindow() {
   emit('appBuild', { version: build });
   emit('appTheme', { theme: settings.theme });
   emit('a8Account', { signedIn: !!models.state.account });
-  emit('modelSettings', models.snapshot());
+  emit('modelSettings', models.snapshot(state.modelPreferences));
   emit('projects', { items: settings.projects });
   emit('cliPlugins', { items: cliStatus() });
 }

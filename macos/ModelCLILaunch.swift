@@ -1,6 +1,8 @@
 import Foundation
 
 struct ModelCLILaunch {
+    static let terminalModelRoutingClients: Set<String> = ["claude", "kimi", "qwen"]
+
     let providerID: String?
     let executable: String
     let arguments: [String]
@@ -8,11 +10,55 @@ struct ModelCLILaunch {
     let unset: [String]
     let temporaryDirectory: URL?
 
+    static func routed(client: String, executable: String, router: CodexModelRouter,
+                       target: CodexModelRouter.Target) throws -> Self {
+        var local = target.provider
+        local.baseURL = router.baseURL + (local.wire == .anthropic ? "" : "/v1")
+        return try make(client: client, executable: executable, provider: local, model: target.model,
+                        key: router.token, localRelay: true)
+    }
+
     static func nativeCodex(executable: String, resume: UUID? = nil) -> Self {
         let args = resume.map { ["resume", $0.uuidString.lowercased()] } ?? []
         return Self(providerID: nil, executable: "/bin/zsh",
                     arguments: ["-lc", "exec \"$@\"", "a8-codex", executable] + args,
                     environment: [:], unset: [], temporaryDirectory: nil)
+    }
+
+    func usingCodexRouter(_ router: CodexModelRouter, context: Int, statusLine: [String]? = nil) throws -> Self {
+        let prefix = "model_providers.a8ide."
+        let overrides = [
+            prefix + "base_url=\"\(router.baseURL)\"",
+            prefix + "env_key=\"A8_MODEL_API_KEY\"",
+            "features.enable_request_compression=false",
+            "model_context_window=\(context)",
+            try Self.routedCodexStatusLine(statusLine)
+        ]
+        return Self(providerID: providerID, executable: executable,
+                    arguments: arguments + overrides.flatMap { ["-c", $0] },
+                    environment: ["A8_MODEL_API_KEY": router.token], unset: unset,
+                    temporaryDirectory: temporaryDirectory)
+    }
+
+    func usingNativeCodexRouter(_ router: CodexModelRouter, context: Int, statusLine: [String]? = nil) throws -> Self {
+        let config = [
+            "openai_base_url=\"\(router.nativeBaseURL)\"",
+            "features.enable_request_compression=false",
+            "features.unbounded_connection_retries=false",
+            "model_context_window=\(context)",
+            try Self.routedCodexStatusLine(statusLine)
+        ]
+        return Self(providerID: providerID, executable: executable,
+                    arguments: arguments + config.flatMap { ["-c", $0] },
+                    environment: environment, unset: unset, temporaryDirectory: temporaryDirectory)
+    }
+
+    private static func routedCodexStatusLine(_ configured: [String]?) throws -> String {
+        // The IDE renders the routed model. Keep Codex's other status-line items, in order.
+        let items = (configured ?? ["current-dir", "thread-name"]).filter {
+            $0 != "model" && $0 != "model-with-reasoning"
+        }
+        return "tui.status_line=[" + (try items.map(tomlString)).joined(separator: ",") + "]"
     }
 
     var codexServerConfig: [String] {
@@ -22,7 +68,7 @@ struct ModelCLILaunch {
     }
 
     static func make(client: String, executable: String, provider: IDEModelProvider,
-                     model: IDEModel, key: String, resume: UUID? = nil) throws -> Self {
+                     model: IDEModel, key: String, resume: UUID? = nil, localRelay: Bool = false) throws -> Self {
         guard ModelProtocol.clients[client]?.contains(provider.wire) == true else {
             throw ModelSettings.Failure(message: "此 CLI 与所选模型的 API 协议不兼容")
         }
@@ -63,7 +109,7 @@ struct ModelCLILaunch {
             unset += ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN",
                       "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY"]
             env = [
-                provider.bearer ? "ANTHROPIC_AUTH_TOKEN" : "ANTHROPIC_API_KEY": key,
+                localRelay || provider.bearer ? "ANTHROPIC_AUTH_TOKEN" : "ANTHROPIC_API_KEY": key,
                 "ANTHROPIC_BASE_URL": url, "ANTHROPIC_MODEL": modelID,
                 "ANTHROPIC_DEFAULT_HAIKU_MODEL": modelID, "ANTHROPIC_DEFAULT_SONNET_MODEL": modelID,
                 "ANTHROPIC_DEFAULT_OPUS_MODEL": modelID, "CLAUDE_CODE_SUBAGENT_MODEL": modelID

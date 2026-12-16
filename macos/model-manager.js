@@ -1,6 +1,7 @@
 const modelManager = {
   state: null,
   pending: false,
+  pendingSwitchSession: null,
   catalog: null,
   catalogSequence: 0,
   a8CatalogPending: false,
@@ -28,24 +29,26 @@ const modelManager = {
     return this.state?.clients[client]?.find(wire => protocols.includes(wire));
   },
 
-  compatible(client) {
+  compatible(client, requiredWire) {
     return (this.state?.providers ?? []).flatMap(provider =>
       provider.models.flatMap(model => {
-        const wire = this.wireForClient(provider, model, client);
+        const wire = requiredWire
+          ? (this.modelProtocols(provider, model).includes(requiredWire) ? requiredWire : null)
+          : this.wireForClient(provider, model, client);
         return wire ? [{ provider, model, wire }] : [];
       })
     );
   },
 
-  selected(client) {
+  selected(client, wire) {
     const id = this.state?.selections[client];
-    return this.compatible(client).find(entry => entry.model.id === id);
+    return this.compatible(client, wire).find(entry => entry.model.id === id);
   },
 
-  route(client) {
+  route(client, wire) {
     if (!this.state) return null;
     if (!this.enabled) return "native";
-    const entry = this.selected(client);
+    const entry = this.selected(client, wire);
     if (!entry) return null;
     return this.entryRoute(entry);
   },
@@ -54,21 +57,43 @@ const modelManager = {
     return [model.id, provider.revision, model.revision, wire].join(":");
   },
 
+  needsNativeCodex(session) {
+    return !windowsHost && !!this.state && !this.enabled &&
+      session?.cli === "codex" && session.route !== "native";
+  },
+
   canUseRoute(session) {
     if (!this.state) return false;
-    const keepCodexRoute = !windowsHost && session.cli === "codex";
-    if (session.route === "native") return !this.enabled || keepCodexRoute;
-    if (!this.enabled && !keepCodexRoute) return false;
-    return this.compatible(session.cli).some(entry =>
+    if (session.route === "native") return true;
+    return this.compatible(session.cli, session.modelWire).some(entry =>
       this.entryRoute(entry) === session.route && !this.needsLocalKey(entry.provider)
     );
   },
 
-  canContinueCodex(session) {
-    const route = this.route("codex");
-    return !windowsHost && session?.cli === "codex" && !!route &&
+  supportsSessionModelChange(session) {
+    return !windowsHost && !!session && (session.cli === "codex" || session.modelRouting === true);
+  },
+
+  isSavingModel(session) {
+    return this.supportsSessionModelChange(session) && this.pendingSwitchSession === session.id;
+  },
+
+  needsModelChange(session) {
+    return this.needsNativeCodex(session) || (this.supportsSessionModelChange(session) && !!session.requestedModelRoute &&
+      session.requestedModelRoute !== session.route);
+  },
+
+  canContinueSession(session) {
+    return this.supportsSessionModelChange(session) && !!this.route(session.cli, session.modelWire) &&
       (session.canRetryContinuation || (!session.exited &&
-        (route !== session.route || (route === "native" && session.encryptedHistoryError))));
+        (this.needsModelChange(session) || (session.route === "native" && session.encryptedHistoryError))));
+  },
+
+  chooseModel(id) {
+    const client = selectedPlugin().id;
+    if (this.enabled && this.compatible(client).some(entry => entry.model.id === id && !this.needsLocalKey(entry.provider))) {
+      this.send("select", { client, id });
+    }
   },
 
   problem(client) {
@@ -132,7 +157,9 @@ const modelManager = {
   send(action, payload = {}) {
     if (this.pending) return;
     this.pending = true;
-    bridge("updateModelSettings", { action, ...payload });
+    const sessionID = action === "select" || action === "enable" ? activeSession : undefined;
+    this.pendingSwitchSession = sessionID || null;
+    bridge("updateModelSettings", { action, ...payload, ...(sessionID && { sessionID }) });
     this.renderChooser();
     this.setFormBusy(true);
   },
@@ -142,6 +169,7 @@ const modelManager = {
     const previous = this.route(client);
     if (event.type === "modelSettingsError") {
       this.pending = false;
+      this.pendingSwitchSession = null;
       this.renderChooser();
       this.setFormBusy(false);
       if (this.visible) $("modelFeedback").textContent = event.message;
@@ -169,6 +197,7 @@ const modelManager = {
     this.state = event;
     if (event.action) {
       this.pending = false;
+      this.pendingSwitchSession = null;
       this.setFormBusy(false);
     }
     this.renderChooser();
@@ -181,20 +210,22 @@ const modelManager = {
       }
     }
     if (automaticSync) this.syncAutomaticCatalog(automaticSync);
-    const selectionSession = sessions.find(session => session.id === event.selectionSession);
-    if (["enable", "select"].includes(event.action) && this.canContinueCodex(selectionSession)) {
-      requestCLISwitch(selectionSession);
-      renderSessions();
-    } else if (event.action === "select" && this.enabled &&
-        (selectionSession && selectionSession.route !== "native" || previous && previous !== "native")) {
-      if (selectionSession) requestCLISwitch(selectionSession);
-      renderSessions();
-    } else if (root && previous !== this.route(client)) {
-      if (event.action === "enable" && selectionSession?.cli === client && !selectionSession.exited) {
-        notice("此 CLI 暂未支持带历史切换模型。原对话仍可在旧标签页查看。");
+    if (this.enabled) this.loadProviderCatalogs();
+    if (!root) return;
+    const session = sessions.find(item => item.id === event.selectionSession);
+    if (this.supportsSessionModelChange(session) && (event.action === "enable" || event.action === "select")) {
+      session.requestedModelRoute = session.cli === "codex" || this.enabled ? this.route(session.cli, session.modelWire) : null;
+      delete session.modelSwitchError;
+      tryRequestedModelSwitch(session);
+    }
+    if (previous !== this.route(client) || event.action === "enable" || event.action === "select") {
+      const active = sessions.find(item => item.id === activeSession && item.cli === client);
+      if (active) {
+        showCLIChat(active.id);
+        renderSessions();
+      } else {
+        ensureSelectedCLI();
       }
-      manuallyClosedCLI.delete(client);
-      ensureSelectedCLI();
     }
   },
 
@@ -211,6 +242,7 @@ const modelManager = {
     select.replaceChildren(placeholder, ...choices.map(({provider, model}) => {
       const option = this.element("option", provider.name + " / " + model.name);
       option.value = model.id;
+      option.disabled = this.needsLocalKey(provider);
       return option;
     }));
     this.updateHint();
@@ -220,44 +252,56 @@ const modelManager = {
     const client = selectedPlugin().id;
     const session = sessions.find(item => item.id === activeSession);
     const hint = $("ideModelHint");
-    const current = this.enabled && session?.cli === client && !session.exited && session.route !== "native";
-    const mismatch = current && session.route !== this.route(client);
+    const current = session?.cli === client && !session.exited && !session.restoring;
+    const requested = this.route(client, current ? session.modelWire : undefined);
+    const mismatch = current && session.route !== requested;
     const choices = this.compatible(client);
     const configured = this.selected(client);
-    const selected = current && client === "codex"
-      ? choices.find(entry => this.entryRoute(entry) === session.route)
-      : configured;
+    const currentModel = $("codexCurrentModel");
+    const routed = current && this.supportsSessionModelChange(session) && session.started;
+    const routeEntry = routed ? this.compatible(client, session.modelWire).find(entry => this.entryRoute(entry) === session.route) : null;
+    const modelIDOnRoute = routed && (session.routedModelID ?? routeEntry?.model.modelID ?? session.modelName);
+    const routeLabel = routed ? (session.route === "native" ? "Codex 原生模型" : "IDE 模型") +
+      (modelIDOnRoute ? " · " + modelIDOnRoute : "") : "";
+    currentModel.textContent = routeLabel;
+    currentModel.title = routeLabel;
+    currentModel.classList.toggle("is-hidden", !routeLabel);
+    $("ideModelControls").classList.toggle("is-hidden", !this.enabled);
     const select = $("ideModelSelect");
-    const modelID = selected?.model.id ?? "";
+    const modelID = configured?.model.id ?? "";
     if (select.value !== modelID) select.value = modelID;
-    select.title = selected ? selected.model.modelID + " · " + this.protocols[selected.wire] : "选择 IDE 模型";
-    const oldCodex = !this.enabled && session?.cli === "codex" && session.route !== "native";
-    const continuing = this.canContinueCodex(session) && session.cli === client;
-    const needsNew = !continuing && (oldCodex || (session?.encryptedHistoryError && session.cli === client));
-    const canSwitch = (continuing || needsNew || mismatch) && !this.problem(client);
+    select.title = configured ? configured.model.modelID + " · " + this.protocols[configured.wire] : "选择 IDE 模型";
+    const continuing = this.canContinueSession(session) && session.cli === client;
     const switching = sessions.some(item => item.switching);
+    const needsNative = this.needsNativeCodex(session);
+    const needsChange = this.needsModelChange(session);
+    const ready = !needsChange || session.canRetryContinuation || canSelectCLIModel(session);
+    const switchLabel = routed && session.cli === "codex" ? "当前窗口使用 IDE 模型" : "当前窗口的新会话使用 IDE 模型";
     $("useIDEModel").disabled = this.pending || switching || !this.state;
+    $("useIDEModel").setAttribute?.("aria-label", switchLabel);
+    $("ideModelSwitchTooltip").textContent = switchLabel;
     select.disabled = !this.enabled || this.pending || switching || !choices.length;
     const apply = $("applyIDEModel");
-    const showApply = canSwitch && !session?.switching;
+    const showApply = continuing && !this.problem(client) && !switching;
     apply.classList.toggle("is-hidden", !showApply);
-    apply.disabled = this.pending || switching;
-    apply.textContent = continuing && (session.encryptedHistoryError || session.resumeFailed) ? "恢复对话" :
-      continuing && !this.enabled ? "用 Codex 自身配置继续" :
-      needsNew ? "新建 Codex 会话" :
-      client === "codex" && configured ? "切换到 " + configured.model.name : "切换当前会话";
-    const routeHint = session?.encryptedHistoryError && continuing ? "可恢复对话，跳过不兼容的加密记录。" :
+    apply.disabled = this.pending || !ready;
+    apply.textContent = session?.canRetryContinuation ? "恢复对话" : needsNative ? "用 Codex 原生模型继续" :
+      needsChange ? "切换当前模型" : "恢复对话";
+    apply.title = ready ? apply.textContent : "请等 CLI 空闲并清空输入框";
+    const routeHint = session?.resumeFailed && continuing ? "迁移未完成，可重试恢复对话。" :
+      !current ? "" : needsChange ? [session.modelSwitchError,
+        ready ? "请完成模型切换后继续发送。" : "CLI 空闲且输入框为空后即可切换模型。"].filter(Boolean).join(" ") :
+      session?.encryptedHistoryError && continuing ? "可恢复对话，跳过不兼容的加密记录。" :
       session?.encryptedHistoryError ? "Codex 无法读取此会话的旧加密记录，请新建会话。" :
-      session?.resumeFailed && continuing ? "迁移未完成，可重试恢复对话。" :
-      oldCodex && continuing ? "可以带着当前对话切到 Codex 自身配置。" :
-      oldCodex ? "此会话使用 IDE 模型。新建会话可使用 Codex 自身配置。" :
-      !current ? "" : !this.canUseRoute(session) ? "当前会话的模型配置已变更，会话为只读。" :
-      mismatch ? "当前会话仍在使用 " + session.modelName + "。" + (canSwitch ? "" : "所选模型将在新建时使用。") : "";
+      !this.canUseRoute(session) ? "当前会话的模型配置已变更，会话为只读。" :
+      mismatch ? "当前会话仍使用" + (session.route === "native" ? " CLI 自身配置" : " " + (session.modelName || "原 IDE 模型")) +
+        (routed && this.enabled && requested ? "。选择模型可应用到当前会话。" :
+          routed && this.enabled && session.modelWire && configured ?
+            "。所选模型需要不同的 API 协议，新设置用于新建会话。" : "。新设置用于新建会话。") : "";
+    const configurationHint = this.problem(client);
     hint.textContent = session?.switching ?
       (session.switching.recoverProvider ? "正在恢复 Codex 会话…" : "正在切换模型…") :
-      (this.enabled || needsNew || continuing)
-        ? [this.problem(client), routeHint, this.enabled && (session?.connectionHint || session?.providerHint)].filter(Boolean).join(" ")
-        : "";
+      [configurationHint, routeHint, session?.connectionHint || session?.providerHint].filter(Boolean).join(" ");
     $("ideModelFeedback").classList.toggle("is-hidden", !showApply && !hint.textContent);
   },
 
@@ -288,6 +332,15 @@ const modelManager = {
     this.render();
     if (!this.state) bridge("modelSettings");
     this.refreshA8Catalog();
+  },
+
+  loadProviderCatalogs() {
+    for (const provider of this.state?.providers ?? []) {
+      if (!provider.automaticProtocols || provider.id === this.state.a8ProviderID || this.needsLocalKey(provider)) continue;
+      if (this.automaticCatalogSyncs.get(provider.id)?.revision !== provider.revision) {
+        this.syncAutomaticCatalog(provider);
+      }
+    }
   },
 
   refreshA8Catalog() {
@@ -894,13 +947,11 @@ const modelManager = {
   bind() {
     $("providersButton").onclick = () => this.visible ? this.close(true) : this.open();
     $("modelPageClose").onclick = () => this.close(true);
-    $("useIDEModel").onchange = event => this.send("enable", { enabled: event.target.checked, sessionID: activeSession });
+    $("useIDEModel").onchange = event => this.send("enable", { enabled: event.target.checked });
     const select = $("ideModelSelect");
     select.addEventListener("pointerdown", () => this.refreshA8Catalog());
     select.addEventListener("focus", () => this.refreshA8Catalog());
-    select.onchange = event => this.send("select", {
-      client: selectedPlugin().id, id: event.target.value, sessionID: activeSession
-    });
+    select.onchange = event => this.chooseModel(event.target.value);
     window.addEventListener("focus", () => this.refreshA8Catalog());
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) this.refreshA8Catalog();
@@ -910,8 +961,7 @@ const modelManager = {
     }, 60_000);
     $("applyIDEModel").onclick = () => {
       const session = sessions.find(item => item.id === activeSession);
-      if (!this.canContinueCodex(session) && session?.cli === "codex" && (session.encryptedHistoryError || !this.enabled)) startCLI();
-      else requestCLISwitch(session);
+      if (this.canContinueSession(session)) requestCLISwitch(session);
     };
     this.renderChooser();
   }

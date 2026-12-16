@@ -114,6 +114,12 @@ final class ModelSettings {
         let expiresAt: Date
     }
 
+    struct WindowPreferences {
+        var enabled: Bool
+        // An empty ID explicitly clears the inherited selection.
+        fileprivate var selections: [String: String] = [:]
+    }
+
     private struct State: Codable {
         var enabled = true
         var providers: [IDEModelProvider] = []
@@ -202,7 +208,24 @@ final class ModelSettings {
         try JSONEncoder().encode(state).write(to: settingsFile, options: .atomic)
     }
 
-    var enabled: Bool { state.enabled }
+    func windowPreferences() -> WindowPreferences {
+        WindowPreferences(enabled: state.enabled)
+    }
+
+    func updateWindow(_ preferences: inout WindowPreferences, action: String, body: [String: Any]) throws {
+        if let loadFailure { throw loadFailure }
+        if action == "enable" {
+            preferences.enabled = body["enabled"] as? Bool == true
+            return
+        }
+        let client = (body["client"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let id = (body["id"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard ModelProtocol.clients[client] != nil else { throw Failure(message: "此 CLI 暂不支持 IDE 模型") }
+        guard id.isEmpty || Self.selection(id, client: client, state: state) != nil else {
+            throw Failure(message: "请选择与此 CLI 兼容的模型")
+        }
+        preferences.selections[client] = id
+    }
 
     var a8Account: Account? {
         guard let account = state.a8Account, account.expiresAt > Date(),
@@ -222,11 +245,15 @@ final class ModelSettings {
         state.providers.first { $0.id == state.a8ProviderID }?.revision
     }
 
-    func snapshot() throws -> [String: Any] {
+    func snapshot(for preferences: WindowPreferences) throws -> [String: Any] {
         if let loadFailure { throw loadFailure }
         let data = try JSONEncoder().encode(state)
         var result = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
         result.removeValue(forKey: "a8Account")
+        result["enabled"] = preferences.enabled
+        result["selections"] = ModelProtocol.clients.keys.reduce(into: [String: String]()) { selections, client in
+            selections[client] = selection(for: client, preferences: preferences)?.1.id
+        }
         result["a8Protocols"] = Self.a8Protocols.map(\.rawValue)
         result["clients"] = ModelProtocol.clients.mapValues { $0.map(\.rawValue) }
         result["missingLocalKeys"] = state.providers.filter { provider in
@@ -384,16 +411,6 @@ final class ModelSettings {
         let providerIndex = state.providers.firstIndex(where: { $0.id == providerID })
         var imported: Int?
         switch action {
-        case "enable":
-            state.enabled = body["enabled"] as? Bool ?? false
-        case "select":
-            let client = text("client")
-            guard ModelProtocol.clients[client] != nil else { throw Failure(message: "此 CLI 暂不支持 IDE 模型") }
-            if id.isEmpty { state.selections.removeValue(forKey: client); break }
-            guard Self.selection(id, client: client, state: state) != nil else {
-                throw Failure(message: "请选择与此 CLI 兼容的模型")
-            }
-            state.selections[client] = id
         case "saveProvider", "authorizeA8":
             if action == "saveProvider", id == state.a8ProviderID {
                 throw Failure(message: "A8 IDE 供应商由账号登录管理")
@@ -530,38 +547,38 @@ final class ModelSettings {
         return imported
     }
 
-    private static func selection(_ id: String, client: String, state: State) -> (IDEModelProvider, IDEModel)? {
+    private static func selection(_ id: String, client: String, state: State,
+                                  wire requiredWire: ModelProtocol? = nil) -> (IDEModelProvider, IDEModel)? {
         for provider in state.providers {
             let managed = provider.id == state.a8ProviderID
-            if let model = provider.models.first(where: { $0.id == id }),
-               let wire = resolve(model, provider: provider, client: client, managed: managed) {
+            guard let model = provider.models.first(where: { $0.id == id }) else { continue }
+            if let requiredWire {
+                if ModelProtocol.clients[client]?.contains(requiredWire) == true,
+                   protocols(for: model, provider: provider, managed: managed).contains(requiredWire) {
+                    return (provider.using(requiredWire), model)
+                }
+            } else if let wire = resolve(model, provider: provider, client: client, managed: managed) {
                 return (provider.using(wire), model)
             }
         }
         return nil
     }
 
-    func selection(for client: String) -> (IDEModelProvider, IDEModel)? {
-        guard let id = state.selections[client] else { return nil }
-        return Self.selection(id, client: client, state: state)
+    private func selection(for client: String, preferences: WindowPreferences,
+                           wire: ModelProtocol? = nil) -> (IDEModelProvider, IDEModel)? {
+        guard let id = preferences.selections[client] ?? state.selections[client] else { return nil }
+        return Self.selection(id, client: client, state: state, wire: wire)
     }
 
-    func route(for client: String) -> String? {
-        guard enabled else { return "native" }
-        guard let (provider, model) = selection(for: client) else { return nil }
+    func route(for client: String, preferences: WindowPreferences, wire: ModelProtocol? = nil) -> String? {
+        guard preferences.enabled else { return "native" }
+        guard let (provider, model) = selection(for: client, preferences: preferences, wire: wire) else { return nil }
         return Self.route(provider: provider, model: model)
     }
 
     func canUse(route: String, for client: String) -> Bool {
-        if route == "native" { return !enabled || client == "codex" }
-        guard enabled || client == "codex" else { return false }
-        return state.providers.contains { provider in
-            let managed = provider.id == state.a8ProviderID
-            return provider.models.contains { model in
-                guard let wire = Self.resolve(model, provider: provider, client: client, managed: managed) else { return false }
-                return Self.route(provider: provider.using(wire), model: model) == route
-            }
-        }
+        if route == "native" { return true }
+        return modelOnRoute(route, client: client) != nil
     }
 
     func testProtocol(for model: IDEModel, provider: IDEModelProvider, client: String?) throws -> ModelProtocol {
@@ -579,19 +596,51 @@ final class ModelSettings {
         [model.id, provider.revision, model.revision, provider.wire.rawValue].joined(separator: ":")
     }
 
-    func launch(for client: String, resume: UUID? = nil) throws -> ModelCLILaunch {
+    func launch(for client: String, preferences: WindowPreferences, resume: UUID? = nil) throws -> ModelCLILaunch {
         guard let plugin = CLIPluginManager.plugin(client),
               let path = CLIPluginManager.executable(for: plugin) else {
             throw Failure(message: "请安装支持 IDE 模型的 CLI，并为它选择兼容模型")
         }
-        if !enabled && client == "codex" {
+        if !preferences.enabled && client == "codex" {
             return ModelCLILaunch.nativeCodex(executable: path, resume: resume)
         }
-        guard let (provider, model) = selection(for: client) else {
+        guard let (provider, model) = selection(for: client, preferences: preferences) else {
             throw Failure(message: "请安装支持 IDE 模型的 CLI，并为它选择兼容模型")
         }
         return try ModelCLILaunch.make(client: client, executable: path, provider: provider, model: model,
                                        key: credential(for: provider), resume: resume)
+    }
+
+    func codexRouterTarget(for route: String) throws -> CodexModelRouter.Target {
+        try modelRouterTarget(for: route, client: "codex")
+    }
+
+    func modelRouterTarget(for route: String, client: String) throws -> CodexModelRouter.Target {
+        guard let (provider, model) = modelOnRoute(route, client: client) else {
+            throw Failure(message: "所选模型配置已变更，请重新选择。")
+        }
+        let key = try credential(for: provider)
+        if ["claude", "kimi", "qwen"].contains(client), key.isEmpty {
+            throw Failure(message: "这个 CLI 需要供应商 API Key，请在模型配置中填写。")
+        }
+        return CodexModelRouter.Target(provider: provider, model: model, key: key)
+    }
+
+    private func modelOnRoute(_ route: String, client: String) -> (IDEModelProvider, IDEModel)? {
+        let parts = route.split(separator: ":")
+        guard parts.count == 4, let wire = ModelProtocol(rawValue: String(parts[3])),
+              let (provider, model) = Self.selection(String(parts[0]), client: client, state: state, wire: wire),
+              Self.route(provider: provider, model: model) == route else { return nil }
+        return (provider, model)
+    }
+
+    var codexRouterContext: Int {
+        state.providers.flatMap { provider in
+            let managed = provider.id == state.a8ProviderID
+            return provider.models.compactMap { model in
+                Self.resolve(model, provider: provider, client: "codex", managed: managed) == nil ? nil : model.context
+            }
+        }.min() ?? IDEModel.defaultContext
     }
 
     func conversationLaunch(for client: String, route: String, executable: String) throws -> ModelCLILaunch? {

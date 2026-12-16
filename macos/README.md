@@ -79,9 +79,9 @@ A8 IDE 供应商按模型声明和当前 CLI 自动匹配协议，同一模型�
 
 ## 模型配置
 
-Provider、模型、各 CLI 的模型选择和 IDE 模型开关保存在
-`~/Library/Application Support/A8 IDE/model-settings.json`。首次启动新版时会自动迁移旧配置。
-API Key 仍保存在同目录下的 `Provider Credentials` 文件夹。重新打包或替换应用时可直接沿用这些本机配置。
+供应商与模型列表保存在 `~/Library/Application Support/A8 IDE/model-settings.json`，由各窗口共享。
+新窗口从本机保存的默认配置开始。「使用 IDE 模型」开关与各 CLI 的模型选择在窗口内生效，关闭窗口后释放。
+首次启动新版时会自动迁移旧配置。API Key 保存在同目录下的 `Provider Credentials` 文件夹。
 
 ## 文件图标
 
@@ -103,6 +103,10 @@ API Key 仍保存在同目录下的 `Provider Credentials` 文件夹。重新打
 - 项目终端使用 PTY 与离线打包的 xterm.js，支持 zsh/bash、终端标签、拆分、ANSI、交互式输入、调整大小、最大化与关闭
 - AI CLI 以插件目录管理：默认启用 Codex，首次运行缺失时自动尝试安装；自动识别本机 Codex、Claude Code、Kimi Code、OpenCode、Qwen Code、Kilo Code 和 Qoder。最左侧菜单的“CLI 插件”页面展示各 CLI 的安装状态（已安装 / 未安装），未安装的可一键安装到用户目录下的 A8 IDE 插件目录，也可接入已有 CLI
 - 选定项目后自动在项目目录启动当前 CLI；切换 CLI 时启动对应命令，切回时恢复仍在运行的会话
+- macOS 上，在 Codex 标签页打开「使用 IDE 模型」或选择兼容的模型，会应用到当前标签页和本窗口新建的 Codex 会话。关闭开关会切回 Codex 原生配置。A8 等输入框为空且本轮结束后再切换。状态栏显示实际生效的模型来源。
+- 支持本地模型转发的会话可直接切换。其他会话会在同一标签页重启 Codex 并恢复可迁移的对话内容。切换确认前暂停发送，失败时可在同一标签页重试。
+- 以 IDE 模型启动的 Claude Code、Kimi Code 和 Qwen Code 会话也使用本地模型转发。输入框为空且本轮结束后，可在当前会话切换到支持同一 API 协议的任意已配置模型，IDE 底栏显示当前模型。这三个 CLI 的「使用 IDE 模型」开关决定新会话的启动方式。
+- 自定义 Codex 后端、受工作区路由约束的账号和已启动的直连会话沿用原配置。包含供应商专属加密压缩记录的会话会阻止跨供应商切换
 - 在 Codex 的 `/resume` 列表或命令中心选中会话。遇到模型供应商不兼容时，IDE 会在当前标签页重启 Codex，用当前模型继续选中的对话。
 - AI 输入框支持当前 CLI 的斜杠命令菜单、搜索和最近使用排序；选择命令后由对应 CLI 执行，例如 Codex 的 `/status`
 - AI CLI 会话仍通过 macOS `script` 提供伪终端
